@@ -1,3 +1,4 @@
+CUTOFF = 7
 def length(a):
     count = 0
     for _ in a:
@@ -12,25 +13,15 @@ def exch(a, i, j):
     a[i] = a[j]
     a[j] = swap
 
-def selection_sort(a):
-    n = length(a)
-    for i in range(n):
-        min_idx = i
-        for j in range(i + 1, n):
-            if less(a[j], a[min_idx]):
-                min_idx = j
-        exch(a, i, min_idx)
-    return a
-
-def insertion_sort(a):
-    n = length(a)
-    for i in range(n):
-        for j in range(i, 0, -1):
+def insertion_sort(a, lo=0, hi=None):
+    if hi is None:
+        hi = length(a) - 1
+    for i in range(lo, hi + 1):
+        for j in range(i, lo, -1):
             if less(a[j], a[j - 1]):
                 exch(a, j, j - 1)
             else:
                 break
-    return a
 
 def merge(a, aux, lo, mid, hi):
     for k in range(lo, hi + 1):
@@ -51,16 +42,18 @@ def merge(a, aux, lo, mid, hi):
             a[k] = aux[i]
             i += 1
 
-def sort_recursive(a, aux, lo, hi):
-    if hi <= lo:
+def sort(a, aux, lo, hi):
+    if hi <= lo + CUTOFF - 1:
+        insertion_sort(a, lo, hi)
         return
     mid = lo + (hi - lo) // 2
-    sort_recursive(a, aux, lo, mid)
-    sort_recursive(a, aux, mid + 1, hi)
+    sort(a, aux, lo, mid)
+    sort(a, aux, mid + 1, hi)
+    if not less(a[mid + 1], a[mid]):
+        return
     merge(a, aux, lo, mid, hi)
 
 def merge_sort(a):
-    n = length(a)
-    aux = [None] * n
-    sort_recursive(a, aux, 0, n - 1)
-    return a
+    N = length(a)
+    aux = [None] * N
+    sort(a, aux, 0, N - 1)

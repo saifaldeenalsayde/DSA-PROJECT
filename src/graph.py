@@ -145,8 +145,15 @@ def load_geojson_graph(filepath=None):
             segment_id += 1
     return id_to_coord, graph
 
-def plot_graph(nodes, graph):
-    plt.figure(figsize=(12, 10))
+def load_landmarks(filepath=None):
+    if filepath is None:
+        project_dir = Path(__file__).resolve().parent.parent
+        filepath = project_dir / "data" / "processed" / "landmarks.json"
+    with open(filepath, "r", encoding="utf-8") as file:
+        return json.load(file)
+
+def plot_graph(nodes, graph, landmarks=None):
+    plt.figure(figsize=(13, 10))
     drawn_segments = set()
     for neighbors in graph.values():
         for v, distance, name, geometry, sid in neighbors:
@@ -158,8 +165,9 @@ def plot_graph(nodes, graph):
             plt.plot(
                 longitudes,
                 latitudes,
-                color="#2563eb",
-                linewidth=1
+                color="#93c5fd",
+                linewidth=1.2,
+                zorder=1,
             )
 
     latitudes = [point[0] for point in nodes.values()]
@@ -168,20 +176,81 @@ def plot_graph(nodes, graph):
         longitudes,
         latitudes,
         color="red",
-        s=18,
-        zorder=5
+        s=10,
+        alpha=0.6,
+        label="Intersections",
+        zorder=2,
     )
-    plt.title("Tagamoa Road Network")
+
+    if landmarks:
+        category_styles = {
+            "home":       {"marker": "^", "color": "#16a34a", "size": 75,  "label": "Customer Home"},
+            "restaurant": {"marker": "s", "color": "#ea580c", "size": 95,  "label": "Restaurant"},
+            "mall":       {"marker": "D", "color": "#9333ea", "size": 100, "label": "Mall"},
+            "landmark":   {"marker": "*", "color": "#eab308", "size": 180, "label": "Mosque / Landmark"},
+        }
+
+        grouped = defaultdict(list)
+        for place in landmarks:
+            grouped[place["category"]].append(place)
+
+        for place in landmarks:
+            node_id = place.get("nearest_node_id")
+            if node_id in nodes:
+                n_lat, n_lon = nodes[node_id]
+                plt.plot(
+                    [place["lon"], n_lon],
+                    [place["lat"], n_lat],
+                    color="#94a3b8",
+                    linestyle="--",
+                    linewidth=0.8,
+                    zorder=3,
+                )
+        for category, places in grouped.items():
+            style = category_styles.get(
+                category,
+                {"marker": "o", "color": "black", "size": 70, "label": category.title()},
+            )
+            lons = [p["lon"] for p in places]
+            lats = [p["lat"] for p in places]
+            plt.scatter(
+                lons,
+                lats,
+                marker=style["marker"],
+                color=style["color"],
+                edgecolors="black",
+                linewidths=0.6,
+                s=style["size"],
+                label=style["label"],
+                zorder=6,
+            )
+
+            for p in places:
+                short_label = p["name"].split(" - ")[0]
+                if category == "home":
+                    short_label = short_label.replace("Customer Home ", "")
+                plt.annotate(
+                    short_label,
+                    (p["lon"], p["lat"]),
+                    textcoords="offset points",
+                    xytext=(5, 4),
+                    fontsize=7.5,
+                    color="#0f172a",
+                    zorder=7,
+                )
+
+    plt.title("Tagamoa Road Network & Landmarks")
+    plt.legend(loc="upper left", frameon=True)
     plt.axis("equal")
     plt.axis("off")
     plt.tight_layout()
     plt.show()
+
 if __name__ == "__main__":
     nodes, graph = load_geojson_graph()
-    directed_edges = sum(
-        len(neighbors)
-        for neighbors in graph.values()
-    )
+    landmarks = load_landmarks()
+    directed_edges = sum(len(neighbors) for neighbors in graph.values())
     print("Nodes:", len(nodes))
     print("Directed edges:", directed_edges)
-    plot_graph(nodes, graph)
+    print("Landmarks:", len(landmarks))
+    plot_graph(nodes, graph, landmarks)
