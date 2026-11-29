@@ -1,6 +1,6 @@
 def length(a):
     count = 0
-    for _ in a:
+    for i in a:
         count += 1
     return count
 
