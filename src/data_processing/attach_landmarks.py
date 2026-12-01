@@ -62,8 +62,18 @@ def main(
         {"id": 43, "name": "Customer Home #38 - East Avenue Villa 16", "name_ar": "منزل عميل #38 - فيلا 16 الشارع الشرقي", "category": "home", "lat": 30.00238, "lon": 31.41738},
         {"id": 44, "name": "Customer Home #39 - Upper West Villa 5", "name_ar": "منزل عميل #39 - فيلا 5 شمال غرب", "category": "home", "lat": 30.00378, "lon": 31.41142},
         {"id": 45, "name": "Customer Home #40 - Upper Center Apt 3", "name_ar": "منزل عميل #40 - شقة 3 شمال وسط", "category": "home", "lat": 30.00508, "lon": 31.41472},
+        {"id": 46, "name": "Customer Home #41 - Upper Mid-North St Villa 1", "name_ar": "منزل عميل #41 - فيلا 1 الشارع الشمالي الأوسط", "category": "home", "lat": 30.00215, "lon": 31.41655},
+        {"id": 47, "name": "Customer Home #42 - Upper Mid-North St Villa 2", "name_ar": "منزل عميل #42 - فيلا 2 الشارع الشمالي الأوسط", "category": "home", "lat": 30.00255, "lon": 31.41695},
+        {"id": 48, "name": "Customer Home #43 - East Corridor North Villa 1", "name_ar": "منزل عميل #43 - فيلا 1 الممر الشرقي العلوي", "category": "home", "lat": 30.00105, "lon": 31.41985},
+        {"id": 49, "name": "Customer Home #44 - East Corridor North Villa 2", "name_ar": "منزل عميل #44 - فيلا 2 الممر الشرقي العلوي", "category": "home", "lat": 30.00075, "lon": 31.42065},
+        {"id": 50, "name": "Customer Home #45 - East Corridor North Villa 3", "name_ar": "منزل عميل #45 - فيلا 3 الممر الشرقي العلوي", "category": "home", "lat": 30.00045, "lon": 31.42145},
+        {"id": 51, "name": "Customer Home #46 - East Corridor South Villa 1", "name_ar": "منزل عميل #46 - فيلا 1 الممر الشرقي السفلي", "category": "home", "lat": 29.99945, "lon": 31.41975},
+        {"id": 52, "name": "Customer Home #47 - East Corridor South Villa 2", "name_ar": "منزل عميل #47 - فيلا 2 الممر الشرقي السفلي", "category": "home", "lat": 29.99915, "lon": 31.42055},
+        {"id": 53, "name": "Customer Home #48 - South West Long Road Villa 1", "name_ar": "منزل عميل #48 - فيلا 1 الطريق الجنوبي الغربي", "category": "home", "lat": 29.99965, "lon": 31.41065},
+        {"id": 54, "name": "Customer Home #49 - South West Long Road Villa 2", "name_ar": "منزل عميل #49 - فيلا 2 الطريق الجنوبي الغربي", "category": "home", "lat": 29.99915, "lon": 31.41125},
+        {"id": 55, "name": "Customer Home #50 - South West Long Road Villa 3", "name_ar": "منزل عميل #50 - فيلا 3 الطريق الجنوبي الغربي", "category": "home", "lat": 29.99865, "lon": 31.41185},
+        {"id": 56, "name": "Customer Home #51 - South Avenue House 8", "name_ar": "منزل عميل #51 - بيت 8 وسط الشارع الجنوبي", "category": "home", "lat": 29.99815, "lon": 31.41595},
     ]
-
     for place in landmarks:
         best_id = None
         best_dist = float("inf")

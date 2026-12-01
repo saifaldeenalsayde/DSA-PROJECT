@@ -448,5 +448,115 @@
     "lon": 31.41472,
     "nearest_node_id": 226,
     "snap_distance_m": 14.87
+  },
+  {
+    "id": 46,
+    "name": "Customer Home #41 - Upper Mid-North St Villa 1",
+    "name_ar": "منزل عميل #41 - فيلا 1 الشارع الشمالي الأوسط",
+    "category": "home",
+    "lat": 30.00215,
+    "lon": 31.41655,
+    "nearest_node_id": 154,
+    "snap_distance_m": 31.83
+  },
+  {
+    "id": 47,
+    "name": "Customer Home #42 - Upper Mid-North St Villa 2",
+    "name_ar": "منزل عميل #42 - فيلا 2 الشارع الشمالي الأوسط",
+    "category": "home",
+    "lat": 30.00255,
+    "lon": 31.41695,
+    "nearest_node_id": 172,
+    "snap_distance_m": 28.43
+  },
+  {
+    "id": 48,
+    "name": "Customer Home #43 - East Corridor North Villa 1",
+    "name_ar": "منزل عميل #43 - فيلا 1 الممر الشرقي العلوي",
+    "category": "home",
+    "lat": 30.00105,
+    "lon": 31.41985,
+    "nearest_node_id": 150,
+    "snap_distance_m": 117.64
+  },
+  {
+    "id": 49,
+    "name": "Customer Home #44 - East Corridor North Villa 2",
+    "name_ar": "منزل عميل #44 - فيلا 2 الممر الشرقي العلوي",
+    "category": "home",
+    "lat": 30.00075,
+    "lon": 31.42065,
+    "nearest_node_id": 119,
+    "snap_distance_m": 100.42
+  },
+  {
+    "id": 50,
+    "name": "Customer Home #45 - East Corridor North Villa 3",
+    "name_ar": "منزل عميل #45 - فيلا 3 الممر الشرقي العلوي",
+    "category": "home",
+    "lat": 30.00045,
+    "lon": 31.42145,
+    "nearest_node_id": 91,
+    "snap_distance_m": 65.85
+  },
+  {
+    "id": 51,
+    "name": "Customer Home #46 - East Corridor South Villa 1",
+    "name_ar": "منزل عميل #46 - فيلا 1 الممر الشرقي السفلي",
+    "category": "home",
+    "lat": 29.99945,
+    "lon": 31.41975,
+    "nearest_node_id": 83,
+    "snap_distance_m": 82.47
+  },
+  {
+    "id": 52,
+    "name": "Customer Home #47 - East Corridor South Villa 2",
+    "name_ar": "منزل عميل #47 - فيلا 2 الممر الشرقي السفلي",
+    "category": "home",
+    "lat": 29.99915,
+    "lon": 31.42055,
+    "nearest_node_id": 65,
+    "snap_distance_m": 91.61
+  },
+  {
+    "id": 53,
+    "name": "Customer Home #48 - South West Long Road Villa 1",
+    "name_ar": "منزل عميل #48 - فيلا 1 الطريق الجنوبي الغربي",
+    "category": "home",
+    "lat": 29.99965,
+    "lon": 31.41065,
+    "nearest_node_id": 71,
+    "snap_distance_m": 128.19
+  },
+  {
+    "id": 54,
+    "name": "Customer Home #49 - South West Long Road Villa 2",
+    "name_ar": "منزل عميل #49 - فيلا 2 الطريق الجنوبي الغربي",
+    "category": "home",
+    "lat": 29.99915,
+    "lon": 31.41125,
+    "nearest_node_id": 48,
+    "snap_distance_m": 60.52
+  },
+  {
+    "id": 55,
+    "name": "Customer Home #50 - South West Long Road Villa 3",
+    "name_ar": "منزل عميل #50 - فيلا 3 الطريق الجنوبي الغربي",
+    "category": "home",
+    "lat": 29.99865,
+    "lon": 31.41185,
+    "nearest_node_id": 52,
+    "snap_distance_m": 50.67
+  },
+  {
+    "id": 56,
+    "name": "Customer Home #51 - South Avenue House 8",
+    "name_ar": "منزل عميل #51 - بيت 8 وسط الشارع الجنوبي",
+    "category": "home",
+    "lat": 29.99815,
+    "lon": 31.41595,
+    "nearest_node_id": 34,
+    "snap_distance_m": 93.27
   }
 ]
