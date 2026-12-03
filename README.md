@@ -41,7 +41,7 @@ The project implements the following course concepts from scratch:
 | Topic | Planned Application |
 | :--- | :--- |
 | **Stacks & Queues** | Path reconstruction in Dijkstra/BFS, order queues, and graph traversals |
-| **Elementary Sorting** | Bubble, Selection, and Insertion Sort for order and benchmark comparisons |
+| **Elementary Sorting** | Insertion Sort |
 | **Mergesort** | Efficient sorting of delivery records and graph edges |
 | **Priority Queues & Heaps** | Binary Min Heap (`MinPQ`) for order prioritization, Dijkstra, and MST |
 | **Symbol Tables** | Key-value mapping of landmark/customer names to map node IDs |
@@ -88,7 +88,7 @@ The work is divided into three main roles to enable parallel development and cle
 - Implement an Undirected Weighted Graph using an Adjacency List and Union-Find (Disjoint Set).
 - Implement Priority Queue and Binary Min Heap (`MinPQ`).
 - Implement Prim's and Kruskal's MST algorithms to construct minimum-time connection networks across delivery locations.
-- Implement Bubble Sort, Selection Sort, Insertion Sort, and Mergesort.
+- Implement Insertion Sort, and Mergesort.
 - Conduct performance experiments using doubling ratios and visualize MST & sorting benchmarks.
 - Explore Linear Programming as an optional extension.
 
