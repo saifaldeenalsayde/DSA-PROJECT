@@ -1,86 +1,91 @@
-import json
+class OrderedArrayST:
+    def __init__(self, case_insensitive=True):
+        self.keys_list = []
+        self.vals_list = []
+        self.case_insensitive = case_insensitive
 
-class STNode:
-    def __init__(self, key=None, value=None, next=None):
-        self.key = key
-        self.value = value
-        self.next = next
-
-
-class LocationSymbolTable:
-    def __init__(self):
-        self.first = None
-        self.size = 0
-
-    def _normalize_name(self, name):
-        return str(name).strip().lower()
+    def _norm(self, key):
+        s = str(key).strip()
+        return s.lower() if self.case_insensitive else s
 
     def is_empty(self):
-        return self.first is None
+        return len(self.keys_list) == 0
 
-    def __len__(self):
-        return self.size
+    def size(self):
+        return len(self.keys_list)
 
-    def put(self, name, location_data):
-        norm_key = self._normalize_name(name)
-        current = self.first
+    def rank(self, key):
+        target = self._norm(key)
+        lo = 0
+        hi = len(self.keys_list) - 1
 
-        while current is not None:
-            if self._normalize_name(current.key) == norm_key:
-                current.key = name
-                current.value = location_data
-                return
-            current = current.next
+        while lo <= hi:
+            mid = lo + (hi - lo) // 2
+            mid_key = self._norm(self.keys_list[mid])
 
-        old_first = self.first
-        self.first = STNode(name, location_data, old_first)
-        self.size += 1
+            if target < mid_key:
+                hi = mid - 1
+            elif target > mid_key:
+                lo = mid + 1
+            else:
+                return mid
 
-    def get(self, name):
-        norm_key = self._normalize_name(name)
-        current = self.first
+        return lo
 
-        while current is not None:
-            if self._normalize_name(current.key) == norm_key:
-                return current.value
-            current = current.next
+    def get(self, key):
+        if self.is_empty():
+            return None
 
+        i = self.rank(key)
+        if i < len(self.keys_list) and self._norm(self.keys_list[i]) == self._norm(key):
+            return self.vals_list[i]
         return None
 
-    def contains(self, name):
-        return self.get(name) is not None
+    def contains(self, key):
+        return self.get(key) is not None
 
-    def delete(self, name):
-        norm_key = self._normalize_name(name)
-        prev = None
-        current = self.first
+    def put(self, key, val):
+        if val is None:
+            self.delete(key)
+            return
 
-        while current is not None:
-            if self._normalize_name(current.key) == norm_key:
-                if prev is None:
-                    self.first = current.next
-                else:
-                    prev.next = current.next
-                self.size -= 1
-                return True
-            prev = current
-            current = current.next
+        i = self.rank(key)
 
+        if i < len(self.keys_list) and self._norm(self.keys_list[i]) == self._norm(key):
+            self.keys_list[i] = key
+            self.vals_list[i] = val
+            return
+
+        self.keys_list.insert(i, key)
+        self.vals_list.insert(i, val)
+
+    def delete(self, key):
+        if self.is_empty():
+            return False
+
+        i = self.rank(key)
+        if i < len(self.keys_list) and self._norm(self.keys_list[i]) == self._norm(key):
+            self.keys_list.pop(i)
+            self.vals_list.pop(i)
+            return True
         return False
 
-    def keys(self):
-        result = []
-        current = self.first
-        while current is not None:
-            result.append(current.key)
-            current = current.next
-        return result
+    def min(self):
+        return None if self.is_empty() else self.keys_list[0]
 
-    def values(self):
-        result = []
-        current = self.first
-        while current is not None:
-            result.append(current.value)
-            current = current.next
-        return result
+    def max(self):
+        return None if self.is_empty() else self.keys_list[-1]
+
+    def floor(self, key):
+        i = self.rank(key)
+        if i < len(self.keys_list) and self._norm(self.keys_list[i]) == self._norm(key):
+            return self.keys_list[i]
+        return None if i == 0 else self.keys_list[i - 1]
+
+    def ceiling(self, key):
+        i = self.rank(key)
+        return None if i == len(self.keys_list) else self.keys_list[i]
+
+    def keys(self):
+        return list(self.keys_list)
 
