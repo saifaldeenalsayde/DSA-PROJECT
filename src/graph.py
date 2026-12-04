@@ -4,10 +4,13 @@ from pathlib import Path
 from collections import defaultdict
 import matplotlib.pyplot as plt
 
-def get_distance(lat1, lon1, lat2, lon2):
-    dx = (lat2 - lat1) * 111000
-    dy = (lon2 - lon1) * 96000
-    return math.sqrt(dx**2 + dy**2)
+def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = 6371000.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 def coordinate_key(lon, lat):
     return (round(lat, 6), round(lon, 6))
@@ -109,7 +112,7 @@ def load_geojson_graph(filepath=None):
             for j in range(len(road_section) - 1):
                 lon1, lat1 = road_section[j]
                 lon2, lat2 = road_section[j + 1]
-                distance += get_distance(
+                distance += haversine_m(
                     lat1, lon1, lat2, lon2
                 )
             geometry = [

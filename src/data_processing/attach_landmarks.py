@@ -2,7 +2,6 @@ import json
 import math
 from pathlib import Path
 
-
 def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     r = 6371000.0
     p1, p2 = math.radians(lat1), math.radians(lat2)
