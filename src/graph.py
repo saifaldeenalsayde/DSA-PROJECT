@@ -1,8 +1,12 @@
 import json
 import math
+import sys
 from pathlib import Path
-from collections import defaultdict
 import matplotlib.pyplot as plt
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PROJECT_ROOT))
+from src.core.hash_table import HashTable
+from src.core.sorting import merge_sort
 
 def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     r = 6371000.0
@@ -17,14 +21,14 @@ def coordinate_key(lon, lat):
 
 def load_geojson_graph(filepath=None):
     if filepath is None:
-        project_dir = Path(__file__).resolve().parent.parent
-        filepath = project_dir / "data" / "raw" / "tagamoa.geojson"
+        filepath = PROJECT_ROOT / "data" / "raw" / "tagamoa.geojson"
     with open(filepath, "r", encoding="utf-8") as file:
         data = json.load(file)
     roads = []
-    connections = defaultdict(set)
-    roads_at_point = defaultdict(set)
-    NON_CAR_HIGHWAYS = {
+    connections = HashTable()
+    roads_at_point = HashTable()
+    all_points = []
+    non_car_ways = (
         "footway",
         "pedestrian",
         "cycleway",
@@ -32,15 +36,14 @@ def load_geojson_graph(filepath=None):
         "path",
         "bridleway",
         "corridor",
-    }
-
+    )
     for road_id, feature in enumerate(data["features"]):
         geometry = feature.get("geometry")
         if not geometry or geometry["type"] != "LineString":
             continue
         properties = feature.get("properties") or {}
         highway_type = str(properties.get("highway", "")).strip().lower()
-        if highway_type in NON_CAR_HIGHWAYS:
+        if highway_type in non_car_ways:
             continue
         coordinates = geometry["coordinates"]
         if len(coordinates) < 2:
@@ -50,17 +53,23 @@ def load_geojson_graph(filepath=None):
             or properties.get("name")
             or "Unnamed Street"
         )
-        one_way = properties.get("oneway", "no")
+        one_way = str(properties.get("oneway", "no")).strip().lower()
         road = {
             "id": road_id,
             "coordinates": coordinates,
             "name": road_name,
-            "oneway": one_way
+            "oneway": one_way,
         }
         roads.append(road)
         for lon, lat in coordinates:
             point = coordinate_key(lon, lat)
-            roads_at_point[point].add(road_id)
+            road_ids = roads_at_point.get(point)
+            if road_ids is None:
+                road_ids = []
+                roads_at_point.put(point, road_ids)
+                all_points.append(point)
+            if road_id not in road_ids:
+                road_ids.append(road_id)
         for i in range(len(coordinates) - 1):
             lon1, lat1 = coordinates[i]
             lon2, lat2 = coordinates[i + 1]
@@ -68,31 +77,44 @@ def load_geojson_graph(filepath=None):
             point2 = coordinate_key(lon2, lat2)
             if point1 == point2:
                 continue
-            connections[point1].add(point2)
-            connections[point2].add(point1)
-    junctions = set()
-    for point, neighbors in connections.items():
+            nbrs1 = connections.get(point1)
+            if nbrs1 is None:
+                nbrs1 = []
+                connections.put(point1, nbrs1)
+            if point2 not in nbrs1:
+                nbrs1.append(point2)
+            nbrs2 = connections.get(point2)
+            if nbrs2 is None:
+                nbrs2 = []
+                connections.put(point2, nbrs2)
+            if point1 not in nbrs2:
+                nbrs2.append(point1)
+    junctions = []
+    for point in all_points:
+        neighbors = connections.get(point)
+        if neighbors is None:
+            continue
         connection_count = len(neighbors)
-        road_count = len(roads_at_point[point])
+        road_count = len(roads_at_point.get(point))
         if connection_count != 2 or road_count > 1:
-            junctions.add(point)
-    nodes = sorted(junctions)
-    coord_to_id = {
-        point: node_id
-        for node_id, point in enumerate(nodes)
-    }
-    id_to_coord = {
-        node_id: point
-        for node_id, point in enumerate(nodes)
-    }
-    graph = defaultdict(list)
+            junctions.append(point)
+    merge_sort(junctions)
+    nodes = junctions
+    coord_to_id = HashTable()
+    id_to_coord = {}
+    graph = {}
+    for node_id in range(len(nodes)):
+        point = nodes[node_id]
+        coord_to_id.put(point, node_id)
+        id_to_coord[node_id] = point
+        graph[node_id] = []
     segment_id = 0
     for road in roads:
         coordinates = road["coordinates"]
         junction_indices = []
         for i, (lon, lat) in enumerate(coordinates):
             point = coordinate_key(lon, lat)
-            if point in coord_to_id:
+            if coord_to_id.get(point) is not None:
                 junction_indices.append(i)
         for i in range(len(junction_indices) - 1):
             start = junction_indices[i]
@@ -104,28 +126,17 @@ def load_geojson_graph(filepath=None):
             end_lon, end_lat = road_section[-1]
             start_point = coordinate_key(start_lon, start_lat)
             end_point = coordinate_key(end_lon, end_lat)
-            u = coord_to_id[start_point]
-            v = coord_to_id[end_point]
+            u = coord_to_id.get(start_point)
+            v = coord_to_id.get(end_point)
             if u == v:
                 continue
             distance = 0
             for j in range(len(road_section) - 1):
                 lon1, lat1 = road_section[j]
                 lon2, lat2 = road_section[j + 1]
-                distance += haversine_m(
-                    lat1, lon1, lat2, lon2
-                )
-            geometry = [
-                (lat, lon)
-                for lon, lat in road_section
-            ]
-            edge = (
-                v,
-                round(distance, 2),
-                road["name"],
-                geometry,
-                segment_id
-            )
+                distance += haversine_m(lat1, lon1, lat2, lon2)
+            geometry = [(lat, lon) for lon, lat in road_section]
+            edge = (v, round(distance, 2), road["name"], geometry, segment_id)
             if road["oneway"] == "-1":
                 reverse_geometry = list(reversed(geometry))
                 graph[v].append((
@@ -133,7 +144,7 @@ def load_geojson_graph(filepath=None):
                     round(distance, 2),
                     road["name"],
                     reverse_geometry,
-                    segment_id
+                    segment_id,
                 ))
             else:
                 graph[u].append(edge)
@@ -143,48 +154,110 @@ def load_geojson_graph(filepath=None):
                         round(distance, 2),
                         road["name"],
                         list(reversed(geometry)),
-                        segment_id
+                        segment_id,
                     ))
             segment_id += 1
     return id_to_coord, graph
 
 def load_landmarks(filepath=None):
     if filepath is None:
-        project_dir = Path(__file__).resolve().parent.parent
-        filepath = project_dir / "data" / "processed" / "landmarks.json"
+        filepath = PROJECT_ROOT / "data" / "processed" / "landmarks.json"
     with open(filepath, "r", encoding="utf-8") as file:
         return json.load(file)
 
+def point_at_ratio(geometry, ratio):
+    if len(geometry) == 1:
+        return geometry[0]
+    cum_dists = [0.0]
+    for i in range(len(geometry) - 1):
+        lat1, lon1 = geometry[i]
+        lat2, lon2 = geometry[i + 1]
+        cum_dists.append(cum_dists[-1] + math.hypot(lon2 - lon1, lat2 - lat1))
+    total = cum_dists[-1]
+    if total == 0:
+        return geometry[0]
+    target = total * ratio
+    for i in range(len(cum_dists) - 1):
+        if cum_dists[i] <= target <= cum_dists[i + 1]:
+            seg_len = cum_dists[i + 1] - cum_dists[i]
+            t = 0.0 if seg_len == 0 else (target - cum_dists[i]) / seg_len
+            lat = geometry[i][0] + t * (geometry[i + 1][0] - geometry[i][0])
+            lon = geometry[i][1] + t * (geometry[i + 1][1] - geometry[i][1])
+            return (lat, lon)
+    return geometry[-1]
+
 def plot_graph(nodes, graph, landmarks=None):
-    plt.figure(figsize=(13, 10))
-    drawn_segments = set()
+    fig, ax = plt.subplots(figsize=(13, 10))
+    sid_counts = HashTable()
+    for neighbors in graph.values():
+        for _v, _distance, _name, _geometry, sid in neighbors:
+            count = sid_counts.get(sid)
+            if count is None:
+                sid_counts.put(sid, 1)
+            else:
+                sid_counts.put(sid, count + 1)
+    drawn_segments = HashTable()
+    oneway_labeled = False
+    twoway_labeled = False
     for neighbors in graph.values():
         for v, distance, name, geometry, sid in neighbors:
-            if sid in drawn_segments:
+            if drawn_segments.get(sid) is not None:
                 continue
-            drawn_segments.add(sid)
+            drawn_segments.put(sid, True)
+            is_twoway = sid_counts.get(sid) > 1
             latitudes = [point[0] for point in geometry]
             longitudes = [point[1] for point in geometry]
-            plt.plot(
+            if is_twoway:
+                line_color = "#93c5fd"
+                arrow_color = "#2563eb"
+                arrow_style = "<|-|>"
+                line_width = 1.3
+                p_start = point_at_ratio(geometry, 0.40)
+                p_end = point_at_ratio(geometry, 0.60)
+                label = "Two-Way Road (↔)" if not twoway_labeled else None
+                twoway_labeled = True
+            else:
+                line_color = "#1d4ed8"
+                arrow_color = "#1e3a8a"
+                arrow_style = "-|>"
+                line_width = 1.6
+                p_start = point_at_ratio(geometry, 0.45)
+                p_end = point_at_ratio(geometry, 0.55)
+                label = "One-Way Road (→)" if not oneway_labeled else None
+                oneway_labeled = True
+            ax.plot(
                 longitudes,
                 latitudes,
-                color="#93c5fd",
-                linewidth=1.2,
+                color=line_color,
+                linewidth=line_width,
+                label=label,
                 zorder=1,
             )
-
+            ax.annotate(
+                "",
+                xy=(p_end[1], p_end[0]),
+                xytext=(p_start[1], p_start[0]),
+                arrowprops=dict(
+                    arrowstyle=arrow_style,
+                    color=arrow_color,
+                    lw=0.9,
+                    mutation_scale=8,
+                    shrinkA=0,
+                    shrinkB=0,
+                ),
+                zorder=2,
+            )
     latitudes = [point[0] for point in nodes.values()]
     longitudes = [point[1] for point in nodes.values()]
-    plt.scatter(
+    ax.scatter(
         longitudes,
         latitudes,
         color="red",
         s=10,
         alpha=0.6,
         label="Intersections",
-        zorder=2,
+        zorder=3,
     )
-
     if landmarks:
         category_styles = {
             "home":       {"marker": "^", "color": "#16a34a", "size": 75,  "label": "Customer Home"},
@@ -192,31 +265,37 @@ def plot_graph(nodes, graph, landmarks=None):
             "mall":       {"marker": "D", "color": "#9333ea", "size": 100, "label": "Mall"},
             "landmark":   {"marker": "*", "color": "#eab308", "size": 180, "label": "Mosque / Landmark"},
         }
-
-        grouped = defaultdict(list)
+        grouped = HashTable()
+        categories = []
         for place in landmarks:
-            grouped[place["category"]].append(place)
-
+            cat = place["category"]
+            places_list = grouped.get(cat)
+            if places_list is None:
+                places_list = []
+                grouped.put(cat, places_list)
+                categories.append(cat)
+            places_list.append(place)
         for place in landmarks:
             node_id = place.get("nearest_node_id")
             if node_id in nodes:
                 n_lat, n_lon = nodes[node_id]
-                plt.plot(
+                ax.plot(
                     [place["lon"], n_lon],
                     [place["lat"], n_lat],
                     color="#94a3b8",
                     linestyle="--",
                     linewidth=0.8,
-                    zorder=3,
+                    zorder=4,
                 )
-        for category, places in grouped.items():
+        for category in categories:
+            places = grouped.get(category)
             style = category_styles.get(
                 category,
                 {"marker": "o", "color": "black", "size": 70, "label": category.title()},
             )
             lons = [p["lon"] for p in places]
             lats = [p["lat"] for p in places]
-            plt.scatter(
+            ax.scatter(
                 lons,
                 lats,
                 marker=style["marker"],
@@ -227,12 +306,11 @@ def plot_graph(nodes, graph, landmarks=None):
                 label=style["label"],
                 zorder=6,
             )
-
             for p in places:
                 short_label = p["name"].split(" - ")[0]
                 if category == "home":
                     short_label = short_label.replace("Customer Home ", "")
-                plt.annotate(
+                ax.annotate(
                     short_label,
                     (p["lon"], p["lat"]),
                     textcoords="offset points",
@@ -241,14 +319,12 @@ def plot_graph(nodes, graph, landmarks=None):
                     color="#0f172a",
                     zorder=7,
                 )
-
-    plt.title("Tagamoa Road Network & Landmarks")
-    plt.legend(loc="upper left", frameon=True)
-    plt.axis("equal")
-    plt.axis("off")
+    ax.set_title("Tagamoa Road Network & Landmarks")
+    ax.legend(loc="upper left", frameon=True)
+    ax.axis("equal")
+    ax.axis("off")
     plt.tight_layout()
     plt.show()
-
 if __name__ == "__main__":
     nodes, graph = load_geojson_graph()
     landmarks = load_landmarks()

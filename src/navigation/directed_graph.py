@@ -1,101 +1,65 @@
 import json
-import math
-import re
+import sys
+from pathlib import Path
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(PROJECT_ROOT))
+from src.optimization.weighted_graph import Bag
 
+class DirectedEdge:
+    def __init__(self, v, w, weight, road_name=""):
+        self.v = v
+        self.w = w
+        self.weight = weight
+        self.road_name = road_name
+    def from_vertex(self):
+        return self.v
+    def to_vertex(self):
+        return self.w
 
 class DirectedGraph:
-    def __init__(self):
+    def __init__(self, V=0):
+        self.V = V
+        self.E = 0
+        self.adj = [Bag() for i in range(V)]
         self.nodes = {}
-        self.adj = {}
         self.landmarks = {}
-
-    def add_node(self, node_id, lat, lon, data=None):
-        if node_id is None:
-            return
-        info = {"lat": lat, "lon": lon}
-        if data:
-            info.update(data)
-        self.nodes[node_id] = info
-        self.adj.setdefault(node_id, [])
-
-    def add_edge(self, u, v, weight, road_name="", oneway=True, edge_id=None):
-        self.adj.setdefault(u, [])
-        self.adj.setdefault(v, [])
-        self.adj[u].append({
-            "to": v,
-            "weight": weight,
-            "road_name": road_name,
-            "oneway": oneway,
-            "edge_id": edge_id,
-        })
-
-    def get_neighbors(self, node_id):
-        return self.adj.get(node_id, [])
-
+    def add_edge(self, e):
+        v = e.from_vertex()
+        self.adj[v].add(e)
+        self.E += 1
+    def get_neighbors(self, v):
+        return self.adj[v]
     def has_node(self, node_id):
         return node_id in self.nodes
-
     def get_landmark_node(self, landmark_id):
-        lm = self.landmarks.get(landmark_id)
-        return lm.get("nearest_node_id") if lm else None
-
-    @staticmethod
-    def haversine(lat1, lon1, lat2, lon2):
-        r = 6371000.0
-        phi1, phi2 = math.radians(lat1), math.radians(lat2)
-        dphi = math.radians(lat2 - lat1)
-        dlambda = math.radians(lon2 - lon1)
-
-        a = (
-            math.sin(dphi * 0.5) ** 2
-            + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda * 0.5) ** 2
-        )
-        return 2.0 * r * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
-
-    @staticmethod
-    def _extract_node_id(loc):
-        for key in ("id", "node_id"):
-            if loc.get(key) is not None:
-                return loc[key]
-        match = re.search(r"(\d+)$", str(loc.get("name", "")))
-        return int(match.group(1)) if match else None
-
+        if landmark_id in self.landmarks:
+            return self.landmarks[landmark_id]["nearest_node_id"]
+        return None
     def load_from_files(self, locations_path, roads_path, landmarks_path=None):
         with open(locations_path, "r", encoding="utf-8") as f:
             locations_data = json.load(f)
-
-        items = locations_data.values() if isinstance(locations_data, dict) else locations_data
-        for loc in items:
-            node_id = self._extract_node_id(loc)
-            self.add_node(node_id, loc["lat"], loc["lon"], loc)
-
+        self.V = len(locations_data)
+        self.E = 0
+        self.adj = [Bag() for i in range(self.V)]
+        self.nodes = {}
+        for loc in locations_data:
+            self.nodes[loc["id"]] = loc
         with open(roads_path, "r", encoding="utf-8") as f:
             roads_data = json.load(f)
-
-        nodes = self.nodes
         for road in roads_data:
-            u, v = road.get("from"), road.get("to")
-            if u is None or v is None:
-                continue
-
-            weight = road.get("weight")
-            if weight is None and u in nodes and v in nodes:
-                n1, n2 = nodes[u], nodes[v]
-                weight = round(self.haversine(n1["lat"], n1["lon"], n2["lat"], n2["lon"]), 2)
-
-            road_name = road.get("name", "")
-            oneway = road.get("oneway", True)
-            edge_id = road.get("id")
-
-            self.add_edge(u, v, weight, road_name, oneway, edge_id)
-            if not oneway:
-                self.add_edge(v, u, weight, road_name, oneway, edge_id)
-
-        if landmarks_path:
+            u = road["from"]
+            v = road["to"]
+            w = road["weight"]
+            name = road.get("name", "")
+            self.add_edge(DirectedEdge(u, v, w, name))
+            if not road.get("oneway", True):
+                self.add_edge(DirectedEdge(v, u, w, name))
+        if landmarks_path is not None:
             with open(landmarks_path, "r", encoding="utf-8") as f:
                 landmarks_data = json.load(f)
-            self.landmarks = {lm["id"]: lm for lm in landmarks_data}
-
+            self.landmarks = {}
+            for lm in landmarks_data:
+                self.landmarks[lm["id"]] = lm
 
 if __name__ == "__main__":
     g = DirectedGraph()
@@ -104,8 +68,3 @@ if __name__ == "__main__":
         "data/processed/existing_roads.json",
         "data/processed/landmarks.json",
     )
-    print("Nodes:", len(g.nodes), "| Landmarks:", len(g.landmarks))
-    with_neighbors = [n for n in g.nodes if g.get_neighbors(n)]
-    print("Nodes with neighbors:", len(with_neighbors))
-    for n in with_neighbors[:5]:
-        print(f"Node {n} -> {g.get_neighbors(n)}")

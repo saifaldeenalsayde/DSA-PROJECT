@@ -1,558 +1,126 @@
 [
   {
-    "id": 0,
-    "from": 181,
-    "to": 176,
-    "weight": 53.82,
-    "time": 5.38,
-    "name": "Street 35",
-    "oneway": true
-  },
-  {
-    "id": 1,
-    "from": 176,
-    "to": 186,
-    "weight": 163.43,
-    "time": 16.34,
-    "name": "Street 35",
-    "oneway": true
-  },
-  {
-    "id": 7,
-    "from": 176,
-    "to": 191,
-    "weight": 103.84,
-    "time": 10.38,
-    "name": "Al Shahid Moustafa Zaid Street",
-    "oneway": true
-  },
-  {
-    "id": 2,
-    "from": 186,
-    "to": 189,
-    "weight": 16.4,
-    "time": 1.64,
-    "name": "Street 35",
-    "oneway": true
-  },
-  {
-    "id": 26,
-    "from": 186,
-    "to": 182,
-    "weight": 77.83,
-    "time": 7.78,
-    "name": "Al Shahid Abd Al Mohsen Omairh Street",
-    "oneway": true
-  },
-  {
-    "id": 3,
-    "from": 189,
-    "to": 217,
-    "weight": 117.21,
-    "time": 11.72,
-    "name": "Street 35",
-    "oneway": true
-  },
-  {
-    "id": 25,
-    "from": 189,
-    "to": 205,
-    "weight": 68.06,
-    "time": 6.81,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 4,
-    "from": 217,
-    "to": 220,
-    "weight": 39.56,
-    "time": 3.96,
-    "name": "Street 35",
-    "oneway": true
-  },
-  {
-    "id": 5,
-    "from": 217,
-    "to": 205,
-    "weight": 167.51,
-    "time": 16.75,
-    "name": "Al Shahid Moustafa Zaid Street",
-    "oneway": true
-  },
-  {
-    "id": 6,
-    "from": 205,
-    "to": 191,
-    "weight": 33.44,
-    "time": 3.34,
-    "name": "Al Shahid Moustafa Zaid Street",
-    "oneway": true
-  },
-  {
-    "id": 24,
-    "from": 191,
-    "to": 186,
-    "weight": 69.25,
-    "time": 6.92,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 8,
-    "from": 37,
-    "to": 23,
-    "weight": 141.05,
-    "time": 14.11,
-    "name": "Al Hassn Ibn Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 16,
-    "from": 37,
-    "to": 38,
-    "weight": 8.83,
-    "time": 0.88,
-    "name": "Gaafar Al Sadeq Street",
-    "oneway": true
-  },
-  {
-    "id": 17,
-    "from": 37,
-    "to": 29,
-    "weight": 117.29,
-    "time": 11.73,
-    "name": "Gaafar Al Sadeq Street",
-    "oneway": true
-  },
-  {
-    "id": 9,
-    "from": 23,
-    "to": 22,
-    "weight": 8.3,
-    "time": 0.83,
-    "name": "Al Hassn Ibn Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 243,
-    "from": 23,
-    "to": 16,
-    "weight": 22.8,
-    "time": 2.28,
+    "id": 42,
+    "from": 1,
+    "to": 14,
+    "weight": 148.68,
+    "time": 14.87,
     "name": "Street 27",
     "oneway": true
   },
   {
-    "id": 10,
-    "from": 22,
-    "to": 2,
-    "weight": 219.0,
-    "time": 21.9,
+    "id": 191,
+    "from": 3,
+    "to": 18,
+    "weight": 108.58,
+    "time": 10.86,
     "name": "Al Hassn Ibn Ali Street",
     "oneway": true
   },
   {
-    "id": 44,
-    "from": 22,
-    "to": 25,
-    "weight": 9.33,
-    "time": 0.93,
-    "name": "Street 27",
-    "oneway": true
-  },
-  {
-    "id": 11,
-    "from": 35,
-    "to": 34,
-    "weight": 24.92,
-    "time": 2.49,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 227,
-    "from": 35,
-    "to": 55,
-    "weight": 123.93,
-    "time": 12.39,
-    "name": "Al Shahid Karim Wagih Seif Street",
-    "oneway": true
-  },
-  {
-    "id": 12,
-    "from": 34,
-    "to": 32,
-    "weight": 15.47,
-    "time": 1.55,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 13,
-    "from": 32,
-    "to": 30,
-    "weight": 19.55,
-    "time": 1.96,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 241,
-    "from": 32,
-    "to": 9,
-    "weight": 168.54,
-    "time": 16.85,
-    "name": "Al Hassn Ibn Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 14,
-    "from": 30,
-    "to": 31,
-    "weight": 13.81,
-    "time": 1.38,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 15,
-    "from": 31,
-    "to": 33,
-    "weight": 23.56,
-    "time": 2.36,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 46,
-    "from": 31,
-    "to": 7,
-    "weight": 270.83,
-    "time": 27.08,
-    "name": "Al Shahid Karim Wagih Seif Street",
-    "oneway": true
-  },
-  {
-    "id": 258,
-    "from": 38,
-    "to": 45,
-    "weight": 32.67,
-    "time": 3.27,
-    "name": "Al Hassn Ibn Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 18,
-    "from": 29,
-    "to": 36,
-    "weight": 181.81,
-    "time": 18.18,
-    "name": "Gaafar Al Sadeq Street",
-    "oneway": true
-  },
-  {
-    "id": 61,
-    "from": 29,
-    "to": 17,
-    "weight": 53.48,
-    "time": 5.35,
+    "id": 63,
+    "from": 4,
+    "to": 8,
+    "weight": 39.44,
+    "time": 3.94,
     "name": "Al Shahid Mohamed Al Sharqawi Street",
     "oneway": true
   },
   {
-    "id": 19,
-    "from": 36,
-    "to": 48,
-    "weight": 114.66,
-    "time": 11.47,
-    "name": "Al Shahid Mohamed Abd Al Karim Street",
-    "oneway": true
-  },
-  {
-    "id": 20,
-    "from": 48,
-    "to": 127,
-    "weight": 379.32,
-    "time": 37.93,
-    "name": "Al Shahid Mohamed Abd Al Karim Street",
-    "oneway": true
-  },
-  {
-    "id": 246,
-    "from": 48,
-    "to": 42,
-    "weight": 39.57,
-    "time": 3.96,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 21,
-    "from": 130,
-    "to": 134,
-    "weight": 12.2,
-    "time": 1.22,
-    "name": "Al Buzjani Street",
-    "oneway": true
-  },
-  {
-    "id": 263,
-    "from": 130,
-    "to": 162,
-    "weight": 105.58,
-    "time": 10.56,
-    "name": "Al Hassn Ibn Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 22,
-    "from": 134,
-    "to": 137,
-    "weight": 42.86,
-    "time": 4.29,
-    "name": "Al Buzjani Street",
-    "oneway": true
-  },
-  {
-    "id": 304,
-    "from": 134,
-    "to": 37,
-    "weight": 405.56,
-    "time": 40.56,
-    "name": "Al Hassn Ibn Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 23,
-    "from": 137,
-    "to": 163,
-    "weight": 134.08,
-    "time": 13.41,
-    "name": "Al Buzjani Street",
-    "oneway": true
-  },
-  {
-    "id": 27,
-    "from": 183,
-    "to": 189,
-    "weight": 79.21,
-    "time": 7.92,
-    "name": "Al Shahid Abd Al Mohsen Omairh Street",
-    "oneway": true
-  },
-  {
-    "id": 301,
-    "from": 183,
-    "to": 182,
-    "weight": 13.56,
-    "time": 1.36,
-    "name": "Al Hassn Ibn Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 28,
-    "from": 108,
-    "to": 110,
-    "weight": 18.55,
-    "time": 1.85,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 65,
-    "from": 108,
-    "to": 138,
-    "weight": 148.21,
-    "time": 14.82,
-    "name": "Ibn Al Magdy Street",
-    "oneway": true
-  },
-  {
-    "id": 29,
-    "from": 110,
-    "to": 109,
-    "weight": 4.54,
-    "time": 0.45,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 30,
-    "from": 109,
-    "to": 107,
-    "weight": 9.07,
-    "time": 0.91,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 285,
-    "from": 109,
-    "to": 115,
-    "weight": 73.31,
-    "time": 7.33,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 31,
-    "from": 107,
-    "to": 97,
-    "weight": 16.55,
-    "time": 1.66,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 35,
-    "from": 107,
-    "to": 93,
-    "weight": 39.41,
-    "time": 3.94,
-    "name": "Ibn Al Magdy Street",
-    "oneway": true
-  },
-  {
-    "id": 32,
-    "from": 97,
-    "to": 96,
-    "weight": 16.84,
-    "time": 1.68,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 33,
-    "from": 96,
-    "to": 101,
-    "weight": 15.95,
-    "time": 1.59,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 83,
-    "from": 96,
-    "to": 79,
-    "weight": 61.48,
-    "time": 6.15,
-    "name": "Ibn Al Magdy Street",
-    "oneway": true
-  },
-  {
-    "id": 34,
-    "from": 101,
-    "to": 108,
-    "weight": 13.7,
-    "time": 1.37,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 36,
-    "from": 93,
-    "to": 77,
-    "weight": 105.86,
-    "time": 10.59,
-    "name": "Ibn Al Magdy Street",
-    "oneway": true
-  },
-  {
-    "id": 286,
-    "from": 93,
-    "to": 115,
-    "weight": 106.64,
-    "time": 10.66,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 37,
-    "from": 77,
-    "to": 72,
-    "weight": 26.82,
-    "time": 2.68,
-    "name": "Ibn Al Magdy Street",
-    "oneway": true
-  },
-  {
-    "id": 70,
-    "from": 77,
-    "to": 80,
-    "weight": 14.92,
-    "time": 1.49,
-    "name": "Al Shahid Moures Qalds Street",
-    "oneway": true
-  },
-  {
-    "id": 38,
-    "from": 72,
-    "to": 70,
-    "weight": 36.58,
-    "time": 3.66,
-    "name": "Ibn Al Magdy Street",
-    "oneway": true
-  },
-  {
-    "id": 39,
-    "from": 70,
-    "to": 71,
-    "weight": 28.84,
-    "time": 2.88,
-    "name": "Ibn Al Magdy Street",
-    "oneway": true
-  },
-  {
-    "id": 224,
-    "from": 70,
-    "to": 67,
-    "weight": 8.56,
-    "time": 0.86,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 40,
-    "from": 58,
-    "to": 67,
-    "weight": 30.74,
-    "time": 3.07,
-    "name": "Ibn Al Magdy Street",
-    "oneway": true
-  },
-  {
-    "id": 261,
-    "from": 58,
-    "to": 71,
-    "weight": 40.72,
-    "time": 4.07,
-    "name": "Al Hassn Ibn Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 41,
-    "from": 67,
-    "to": 97,
-    "weight": 203.26,
-    "time": 20.33,
-    "name": "Ibn Al Magdy Street",
-    "oneway": true
-  },
-  {
-    "id": 42,
-    "from": 1,
-    "to": 14,
-    "weight": 148.39,
-    "time": 14.84,
+    "id": 245,
+    "from": 4,
+    "to": 0,
+    "weight": 65.68,
+    "time": 6.57,
     "name": "Street 27",
+    "oneway": true
+  },
+  {
+    "id": 45,
+    "from": 5,
+    "to": 18,
+    "weight": 162.28,
+    "time": 16.23,
+    "name": "Abou Hurairah Street",
+    "oneway": true
+  },
+  {
+    "id": 253,
+    "from": 6,
+    "to": 10,
+    "weight": 31.73,
+    "time": 3.17,
+    "name": "Al Hassn Ibn Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 62,
+    "from": 8,
+    "to": 17,
+    "weight": 116.21,
+    "time": 11.62,
+    "name": "Al Shahid Mohamed Al Sharqawi Street",
+    "oneway": true
+  },
+  {
+    "id": 64,
+    "from": 8,
+    "to": 17,
+    "weight": 153.6,
+    "time": 15.36,
+    "name": "Al Shahid Shokry Habib Street",
+    "oneway": true
+  },
+  {
+    "id": 197,
+    "from": 10,
+    "to": 19,
+    "weight": 80.43,
+    "time": 8.04,
+    "name": "Yehya Ibn Saeid Street",
+    "oneway": true
+  },
+  {
+    "id": 254,
+    "from": 10,
+    "to": 12,
+    "weight": 48.52,
+    "time": 4.85,
+    "name": "Al Hassn Ibn Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 47,
+    "from": 11,
+    "to": 33,
+    "weight": 276.98,
+    "time": 27.7,
+    "name": "Al Shahid Karim Wagih Seif Street",
+    "oneway": true
+  },
+  {
+    "id": 255,
+    "from": 12,
+    "to": 25,
+    "weight": 131.92,
+    "time": 13.19,
+    "name": "Al Hassn Ibn Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 93,
+    "from": 13,
+    "to": 12,
+    "weight": 60.08,
+    "time": 6.01,
+    "name": "Yehya Ibn Saeid Street",
     "oneway": true
   },
   {
     "id": 43,
     "from": 14,
     "to": 22,
-    "weight": 23.1,
+    "weight": 23.15,
     "time": 2.31,
     "name": "Street 27",
     "oneway": true
@@ -561,538 +129,52 @@
     "id": 240,
     "from": 14,
     "to": 16,
-    "weight": 7.63,
-    "time": 0.76,
+    "weight": 7.65,
+    "time": 0.77,
     "name": "Unnamed Street",
     "oneway": true
   },
   {
-    "id": 45,
-    "from": 5,
-    "to": 18,
-    "weight": 161.84,
-    "time": 16.18,
-    "name": "Abou Hurairah Street",
-    "oneway": true
-  },
-  {
-    "id": 47,
-    "from": 11,
-    "to": 33,
-    "weight": 276.21,
-    "time": 27.62,
-    "name": "Al Shahid Karim Wagih Seif Street",
-    "oneway": true
-  },
-  {
-    "id": 48,
-    "from": 161,
-    "to": 174,
-    "weight": 80.13,
-    "time": 8.01,
-    "name": "Abd Al Hamid Al Kateb Street",
-    "oneway": true
-  },
-  {
-    "id": 293,
-    "from": 161,
-    "to": 158,
-    "weight": 11.21,
-    "time": 1.12,
-    "name": "Al Shahid Karim Wagih Seif Street",
-    "oneway": true
-  },
-  {
-    "id": 49,
-    "from": 174,
-    "to": 185,
-    "weight": 147.69,
-    "time": 14.77,
-    "name": "Abd Al Hamid Al Kateb Street",
-    "oneway": true
-  },
-  {
-    "id": 50,
-    "from": 185,
-    "to": 188,
-    "weight": 27.49,
-    "time": 2.75,
-    "name": "Abd Al Hamid Al Kateb Street",
-    "oneway": true
-  },
-  {
-    "id": 309,
-    "from": 185,
-    "to": 201,
-    "weight": 50.96,
-    "time": 5.1,
-    "name": "Al Shahid Mohamed Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 51,
-    "from": 188,
-    "to": 194,
-    "weight": 44.74,
-    "time": 4.47,
-    "name": "Abd Al Hamid Al Kateb Street",
-    "oneway": true
-  },
-  {
-    "id": 52,
-    "from": 194,
-    "to": 200,
-    "weight": 17.51,
-    "time": 1.75,
-    "name": "Abd Al Hamid Al Kateb Street",
-    "oneway": true
-  },
-  {
-    "id": 275,
-    "from": 194,
-    "to": 190,
-    "weight": 13.07,
-    "time": 1.31,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 53,
-    "from": 200,
-    "to": 202,
-    "weight": 10.16,
-    "time": 1.02,
-    "name": "Abd Al Hamid Al Kateb Street",
-    "oneway": true
-  },
-  {
-    "id": 269,
-    "from": 200,
-    "to": 227,
-    "weight": 329.97,
-    "time": 33.0,
-    "name": "Al Hassn Ibn Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 54,
-    "from": 156,
-    "to": 139,
-    "weight": 61.33,
-    "time": 6.13,
-    "name": "Abd Al Hamid Al Kateb Street",
-    "oneway": true
-  },
-  {
-    "id": 230,
-    "from": 156,
-    "to": 159,
-    "weight": 10.73,
-    "time": 1.07,
-    "name": "Al Shahid Karim Wagih Seif Street",
-    "oneway": true
-  },
-  {
-    "id": 55,
-    "from": 139,
-    "to": 136,
-    "weight": 36.22,
-    "time": 3.62,
-    "name": "Abd Al Hamid Al Kateb Street",
-    "oneway": true
-  },
-  {
-    "id": 144,
-    "from": 139,
-    "to": 92,
-    "weight": 187.48,
-    "time": 18.75,
-    "name": "Al Motnby Street",
-    "oneway": true
-  },
-  {
-    "id": 56,
-    "from": 136,
-    "to": 132,
-    "weight": 46.16,
-    "time": 4.62,
-    "name": "Abd Al Hamid Al Kateb Street",
-    "oneway": true
-  },
-  {
-    "id": 57,
-    "from": 132,
-    "to": 125,
-    "weight": 25.85,
-    "time": 2.58,
-    "name": "Abd Al Hamid Al Kateb Street",
-    "oneway": true
-  },
-  {
-    "id": 145,
-    "from": 132,
-    "to": 103,
-    "weight": 138.09,
-    "time": 13.81,
-    "name": "Al Shahid Mohamed Khamis Street",
-    "oneway": true
-  },
-  {
-    "id": 58,
-    "from": 125,
-    "to": 117,
-    "weight": 90.92,
-    "time": 9.09,
-    "name": "Abd Al Hamid Al Kateb Street",
-    "oneway": true
-  },
-  {
-    "id": 59,
-    "from": 117,
-    "to": 118,
-    "weight": 10.82,
-    "time": 1.08,
-    "name": "Abd Al Hamid Al Kateb Street",
-    "oneway": true
-  },
-  {
-    "id": 60,
-    "from": 118,
-    "to": 85,
-    "weight": 355.69,
-    "time": 35.57,
-    "name": "Abd Al Hamid Al Kateb Street",
-    "oneway": true
-  },
-  {
-    "id": 121,
-    "from": 118,
-    "to": 122,
-    "weight": 9.54,
-    "time": 0.95,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 62,
-    "from": 17,
-    "to": 8,
-    "weight": 115.9,
-    "time": 11.59,
-    "name": "Al Shahid Mohamed Al Sharqawi Street",
-    "oneway": true
-  },
-  {
-    "id": 64,
-    "from": 17,
-    "to": 8,
-    "weight": 153.22,
-    "time": 15.32,
-    "name": "Al Shahid Shokry Habib Street",
-    "oneway": true
-  },
-  {
-    "id": 63,
-    "from": 8,
+    "id": 244,
+    "from": 16,
     "to": 4,
-    "weight": 39.34,
-    "time": 3.93,
-    "name": "Al Shahid Mohamed Al Sharqawi Street",
-    "oneway": true
-  },
-  {
-    "id": 245,
-    "from": 4,
-    "to": 0,
-    "weight": 65.55,
-    "time": 6.55,
+    "weight": 97.0,
+    "time": 9.7,
     "name": "Street 27",
     "oneway": true
   },
   {
-    "id": 66,
-    "from": 138,
-    "to": 144,
-    "weight": 14.9,
-    "time": 1.49,
-    "name": "Ibn Al Magdy Street",
+    "id": 61,
+    "from": 17,
+    "to": 29,
+    "weight": 53.58,
+    "time": 5.36,
+    "name": "Al Shahid Mohamed Al Sharqawi Street",
     "oneway": true
   },
   {
-    "id": 67,
-    "from": 144,
-    "to": 167,
-    "weight": 78.38,
-    "time": 7.84,
-    "name": "Ibn Al Magdy Street",
-    "oneway": true
-  },
-  {
-    "id": 175,
-    "from": 144,
-    "to": 151,
-    "weight": 12.49,
-    "time": 1.25,
-    "name": "Al Shahid Abd Al Mohsen Omairh Street",
-    "oneway": true
-  },
-  {
-    "id": 68,
-    "from": 177,
-    "to": 141,
-    "weight": 240.11,
-    "time": 24.01,
-    "name": "Al Shahid Abd Al Mohsen Omairh Street",
-    "oneway": true
-  },
-  {
-    "id": 266,
-    "from": 177,
-    "to": 184,
-    "weight": 41.03,
-    "time": 4.1,
+    "id": 192,
+    "from": 18,
+    "to": 30,
+    "weight": 64.81,
+    "time": 6.48,
     "name": "Al Hassn Ibn Ali Street",
     "oneway": true
   },
   {
-    "id": 69,
-    "from": 141,
-    "to": 138,
-    "weight": 12.16,
-    "time": 1.22,
-    "name": "Al Shahid Abd Al Mohsen Omairh Street",
-    "oneway": true
-  },
-  {
-    "id": 172,
-    "from": 141,
-    "to": 129,
-    "weight": 55.73,
-    "time": 5.57,
-    "name": "Ibn Al Magdy Street",
-    "oneway": true
-  },
-  {
-    "id": 71,
-    "from": 80,
-    "to": 114,
-    "weight": 125.88,
-    "time": 12.59,
-    "name": "Al Shahid Moures Qalds Street",
-    "oneway": true
-  },
-  {
-    "id": 223,
-    "from": 80,
-    "to": 78,
-    "weight": 9.08,
-    "time": 0.91,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 72,
-    "from": 114,
-    "to": 121,
-    "weight": 38.67,
-    "time": 3.87,
-    "name": "Al Shahid Moures Qalds Street",
-    "oneway": true
-  },
-  {
-    "id": 222,
-    "from": 114,
-    "to": 116,
-    "weight": 9.16,
-    "time": 0.92,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 73,
-    "from": 121,
-    "to": 146,
-    "weight": 91.96,
-    "time": 9.2,
-    "name": "Al Shahid Moures Qalds Street",
-    "oneway": true
-  },
-  {
-    "id": 213,
-    "from": 121,
-    "to": 112,
-    "weight": 83.96,
-    "time": 8.4,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 74,
-    "from": 146,
-    "to": 152,
-    "weight": 10.17,
-    "time": 1.02,
-    "name": "Al Shahid Moures Qalds Street",
-    "oneway": true
-  },
-  {
-    "id": 163,
-    "from": 146,
-    "to": 133,
-    "weight": 101.4,
-    "time": 10.14,
-    "name": "Al Shahid Ahmed Metwali Street",
-    "oneway": true
-  },
-  {
-    "id": 75,
-    "from": 155,
-    "to": 153,
-    "weight": 10.41,
-    "time": 1.04,
-    "name": "Al Shahid Moures Qalds Street",
-    "oneway": true
-  },
-  {
-    "id": 169,
-    "from": 155,
-    "to": 170,
-    "weight": 67.23,
-    "time": 6.72,
-    "name": "Al Shahid Ahmed Metwali Street",
-    "oneway": true
-  },
-  {
-    "id": 76,
-    "from": 153,
-    "to": 116,
-    "weight": 130.37,
-    "time": 13.04,
-    "name": "Al Shahid Moures Qalds Street",
-    "oneway": true
-  },
-  {
-    "id": 162,
-    "from": 153,
-    "to": 146,
-    "weight": 17.37,
-    "time": 1.74,
-    "name": "Al Shahid Ahmed Metwali Street",
-    "oneway": true
-  },
-  {
-    "id": 77,
-    "from": 116,
-    "to": 78,
-    "weight": 135.47,
-    "time": 13.55,
-    "name": "Al Shahid Moures Qalds Street",
-    "oneway": true
-  },
-  {
-    "id": 78,
-    "from": 78,
-    "to": 72,
-    "weight": 16.48,
-    "time": 1.65,
-    "name": "Al Shahid Moures Qalds Street",
-    "oneway": true
-  },
-  {
-    "id": 79,
-    "from": 100,
-    "to": 82,
-    "weight": 69.31,
-    "time": 6.93,
-    "name": "Abou Dawoud Al Zahery Street",
-    "oneway": true
-  },
-  {
-    "id": 249,
-    "from": 100,
-    "to": 84,
-    "weight": 34.42,
-    "time": 3.44,
-    "name": "Al Shahid Karim Wagih Seif Street",
-    "oneway": true
-  },
-  {
-    "id": 80,
-    "from": 82,
-    "to": 79,
-    "weight": 31.76,
-    "time": 3.18,
-    "name": "Abou Dawoud Al Zahery Street",
-    "oneway": true
-  },
-  {
-    "id": 84,
-    "from": 82,
-    "to": 101,
-    "weight": 67.2,
-    "time": 6.72,
-    "name": "Ibn Al Magdy Street",
-    "oneway": true
-  },
-  {
-    "id": 81,
-    "from": 79,
-    "to": 51,
-    "weight": 209.81,
-    "time": 20.98,
-    "name": "Abou Dawoud Al Zahery Street",
-    "oneway": true
-  },
-  {
-    "id": 82,
-    "from": 51,
-    "to": 52,
-    "weight": 31.89,
-    "time": 3.19,
-    "name": "Abou Dawoud Al Zahery Street",
-    "oneway": true
-  },
-  {
-    "id": 180,
-    "from": 51,
-    "to": 49,
-    "weight": 7.21,
-    "time": 0.72,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 85,
-    "from": 40,
-    "to": 26,
-    "weight": 201.39,
-    "time": 20.14,
-    "name": "Ali Ibn Al Madini Street",
-    "oneway": true
-  },
-  {
-    "id": 86,
-    "from": 26,
-    "to": 20,
-    "weight": 24.2,
-    "time": 2.42,
-    "name": "Ali Ibn Al Madini Street",
-    "oneway": true
-  },
-  {
-    "id": 287,
-    "from": 26,
-    "to": 13,
-    "weight": 34.05,
-    "time": 3.4,
-    "name": "Unnamed Street",
+    "id": 198,
+    "from": 19,
+    "to": 21,
+    "weight": 8.99,
+    "time": 0.9,
+    "name": "Yehya Ibn Saeid Street",
     "oneway": true
   },
   {
     "id": 87,
     "from": 20,
     "to": 19,
-    "weight": 8.89,
+    "weight": 8.91,
     "time": 0.89,
     "name": "Ali Ibn Al Madini Street",
     "oneway": true
@@ -1101,70 +183,70 @@
     "id": 92,
     "from": 20,
     "to": 13,
-    "weight": 22.45,
+    "weight": 22.5,
     "time": 2.25,
     "name": "Yehya Ibn Saeid Street",
     "oneway": true
   },
   {
-    "id": 88,
-    "from": 75,
-    "to": 62,
-    "weight": 88.57,
-    "time": 8.86,
-    "name": "Al Shahid Shaaban Rezq Street",
-    "oneway": true
-  },
-  {
-    "id": 251,
-    "from": 75,
-    "to": 69,
-    "weight": 40.87,
-    "time": 4.09,
-    "name": "Al Shahid Karim Wagih Seif Street",
-    "oneway": true
-  },
-  {
-    "id": 89,
-    "from": 62,
-    "to": 46,
-    "weight": 142.71,
-    "time": 14.27,
-    "name": "Al Shahid Shaaban Rezq Street",
-    "oneway": true
-  },
-  {
-    "id": 272,
-    "from": 62,
-    "to": 60,
-    "weight": 6.65,
-    "time": 0.67,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 90,
-    "from": 57,
-    "to": 24,
-    "weight": 240.53,
-    "time": 24.05,
+    "id": 199,
+    "from": 21,
+    "to": 63,
+    "weight": 245.54,
+    "time": 24.55,
     "name": "Yehya Ibn Saeid Street",
     "oneway": true
   },
   {
-    "id": 194,
-    "from": 57,
-    "to": 60,
-    "weight": 25.5,
-    "time": 2.55,
-    "name": "Al Shahid Shaaban Rezq Street",
+    "id": 270,
+    "from": 21,
+    "to": 24,
+    "weight": 8.21,
+    "time": 0.82,
+    "name": "Ali Ibn Al Madini Street",
+    "oneway": true
+  },
+  {
+    "id": 10,
+    "from": 22,
+    "to": 2,
+    "weight": 219.62,
+    "time": 21.96,
+    "name": "Al Hassn Ibn Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 44,
+    "from": 22,
+    "to": 25,
+    "weight": 9.35,
+    "time": 0.93,
+    "name": "Street 27",
+    "oneway": true
+  },
+  {
+    "id": 9,
+    "from": 23,
+    "to": 22,
+    "weight": 8.32,
+    "time": 0.83,
+    "name": "Al Hassn Ibn Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 243,
+    "from": 23,
+    "to": 16,
+    "weight": 22.85,
+    "time": 2.29,
+    "name": "Street 27",
     "oneway": true
   },
   {
     "id": 91,
     "from": 24,
     "to": 20,
-    "weight": 9.06,
+    "weight": 9.08,
     "time": 0.91,
     "name": "Yehya Ibn Saeid Street",
     "oneway": true
@@ -1173,1024 +255,232 @@
     "id": 271,
     "from": 24,
     "to": 41,
-    "weight": 212.81,
-    "time": 21.28,
+    "weight": 213.39,
+    "time": 21.34,
     "name": "Ali Ibn Al Madini Street",
     "oneway": true
   },
   {
-    "id": 93,
-    "from": 13,
-    "to": 12,
-    "weight": 59.92,
-    "time": 5.99,
-    "name": "Yehya Ibn Saeid Street",
+    "id": 256,
+    "from": 25,
+    "to": 27,
+    "weight": 8.75,
+    "time": 0.88,
+    "name": "Al Hassn Ibn Ali Street",
     "oneway": true
   },
   {
-    "id": 94,
-    "from": 226,
-    "to": 212,
-    "weight": 160.96,
-    "time": 16.1,
-    "name": "Al Shahid Mohamed Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 95,
-    "from": 212,
-    "to": 209,
-    "weight": 10.44,
-    "time": 1.04,
-    "name": "Al Shahid Mohamed Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 96,
-    "from": 209,
-    "to": 188,
-    "weight": 71.66,
-    "time": 7.17,
-    "name": "Al Shahid Mohamed Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 102,
-    "from": 209,
-    "to": 207,
-    "weight": 8.58,
-    "time": 0.86,
-    "name": "Abou Sahl Al Kohai Street",
-    "oneway": true
-  },
-  {
-    "id": 97,
-    "from": 225,
-    "to": 211,
-    "weight": 156.75,
-    "time": 15.68,
-    "name": "Abou Sahl Al Kohai Street",
-    "oneway": true
-  },
-  {
-    "id": 98,
-    "from": 211,
-    "to": 203,
-    "weight": 28.08,
-    "time": 2.81,
-    "name": "Abou Sahl Al Kohai Street",
-    "oneway": true
-  },
-  {
-    "id": 282,
-    "from": 211,
-    "to": 213,
-    "weight": 29.21,
-    "time": 2.92,
-    "name": "Al Shahid Abd Al Rahman Zariaa Street",
-    "oneway": true
-  },
-  {
-    "id": 99,
-    "from": 203,
-    "to": 197,
-    "weight": 15.14,
-    "time": 1.51,
-    "name": "Abou Sahl Al Kohai Street",
-    "oneway": true
-  },
-  {
-    "id": 100,
-    "from": 197,
-    "to": 198,
-    "weight": 125.74,
-    "time": 12.57,
-    "name": "Abou Sahl Al Kohai Street",
-    "oneway": true
-  },
-  {
-    "id": 289,
-    "from": 197,
-    "to": 195,
-    "weight": 8.28,
-    "time": 0.83,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 101,
-    "from": 198,
-    "to": 208,
-    "weight": 48.07,
-    "time": 4.81,
-    "name": "Abou Sahl Al Kohai Street",
-    "oneway": true
-  },
-  {
-    "id": 281,
-    "from": 198,
-    "to": 216,
-    "weight": 80.6,
-    "time": 8.06,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 103,
-    "from": 207,
-    "to": 204,
-    "weight": 16.79,
-    "time": 1.68,
-    "name": "Abou Sahl Al Kohai Street",
-    "oneway": true
-  },
-  {
-    "id": 307,
-    "from": 207,
-    "to": 210,
-    "weight": 10.5,
-    "time": 1.05,
-    "name": "Al Shahid Mohamed Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 104,
-    "from": 204,
-    "to": 195,
-    "weight": 187.45,
-    "time": 18.74,
-    "name": "Abou Sahl Al Kohai Street",
-    "oneway": true
-  },
-  {
-    "id": 105,
-    "from": 195,
-    "to": 223,
-    "weight": 198.52,
-    "time": 19.85,
-    "name": "Abou Sahl Al Kohai Street",
-    "oneway": true
-  },
-  {
-    "id": 106,
-    "from": 218,
-    "to": 216,
-    "weight": 38.66,
-    "time": 3.87,
-    "name": "Al Shahid Abd Al Rahman Zariaa Street",
-    "oneway": true
-  },
-  {
-    "id": 107,
-    "from": 216,
-    "to": 213,
-    "weight": 66.4,
-    "time": 6.64,
-    "name": "Al Shahid Abd Al Rahman Zariaa Street",
-    "oneway": true
-  },
-  {
-    "id": 283,
-    "from": 213,
-    "to": 203,
-    "weight": 32.48,
-    "time": 3.25,
-    "name": "Al Shahid Abd Al Rahman Zariaa Street",
-    "oneway": true
-  },
-  {
-    "id": 108,
-    "from": 175,
-    "to": 168,
-    "weight": 78.75,
-    "time": 7.88,
-    "name": "Al Nobari Street",
-    "oneway": true
-  },
-  {
-    "id": 233,
-    "from": 175,
-    "to": 180,
-    "weight": 41.71,
-    "time": 4.17,
-    "name": "Al Shahid Karim Wagih Seif Street",
-    "oneway": true
-  },
-  {
-    "id": 109,
-    "from": 168,
-    "to": 165,
-    "weight": 9.56,
-    "time": 0.96,
-    "name": "Al Nobari Street",
-    "oneway": true
-  },
-  {
-    "id": 110,
-    "from": 165,
-    "to": 142,
-    "weight": 133.62,
-    "time": 13.36,
-    "name": "Al Nobari Street",
-    "oneway": true
-  },
-  {
-    "id": 201,
-    "from": 165,
-    "to": 169,
-    "weight": 9.93,
-    "time": 0.99,
-    "name": "Al Shahid Nabil Shokry Street",
-    "oneway": true
-  },
-  {
-    "id": 111,
-    "from": 142,
-    "to": 140,
-    "weight": 10.14,
-    "time": 1.01,
-    "name": "Al Nobari Street",
-    "oneway": true
-  },
-  {
-    "id": 218,
-    "from": 142,
-    "to": 123,
-    "weight": 68.41,
-    "time": 6.84,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 112,
-    "from": 140,
-    "to": 119,
-    "weight": 316.81,
-    "time": 31.68,
-    "name": "Al Nobari Street",
-    "oneway": true
-  },
-  {
-    "id": 123,
-    "from": 140,
-    "to": 147,
-    "weight": 10.84,
-    "time": 1.08,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 113,
-    "from": 124,
-    "to": 150,
-    "weight": 273.44,
-    "time": 27.34,
-    "name": "Al Nobari Street",
-    "oneway": true
-  },
-  {
-    "id": 114,
-    "from": 150,
-    "to": 149,
-    "weight": 26.65,
-    "time": 2.67,
-    "name": "Al Nobari Street",
-    "oneway": true
-  },
-  {
-    "id": 225,
-    "from": 150,
-    "to": 157,
-    "weight": 23.71,
-    "time": 2.37,
-    "name": "Al Shahid Ahmed Shehata Street",
-    "oneway": true
-  },
-  {
-    "id": 115,
-    "from": 149,
-    "to": 147,
-    "weight": 21.54,
-    "time": 2.15,
-    "name": "Al Nobari Street",
-    "oneway": true
-  },
-  {
-    "id": 116,
-    "from": 147,
-    "to": 148,
-    "weight": 10.04,
-    "time": 1.0,
-    "name": "Al Nobari Street",
-    "oneway": true
-  },
-  {
-    "id": 117,
-    "from": 148,
-    "to": 160,
-    "weight": 73.77,
-    "time": 7.38,
-    "name": "Al Nobari Street",
-    "oneway": true
-  },
-  {
-    "id": 217,
-    "from": 148,
-    "to": 142,
-    "weight": 10.83,
-    "time": 1.08,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 118,
-    "from": 160,
-    "to": 169,
-    "weight": 54.77,
-    "time": 5.48,
-    "name": "Al Nobari Street",
-    "oneway": true
-  },
-  {
-    "id": 236,
-    "from": 160,
-    "to": 171,
-    "weight": 38.17,
-    "time": 3.82,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 119,
-    "from": 169,
-    "to": 172,
-    "weight": 9.08,
-    "time": 0.91,
-    "name": "Al Nobari Street",
-    "oneway": true
-  },
-  {
-    "id": 202,
-    "from": 169,
-    "to": 192,
-    "weight": 138.19,
-    "time": 13.82,
-    "name": "Al Shahid Nabil Shokry Street",
-    "oneway": true
-  },
-  {
-    "id": 120,
-    "from": 172,
-    "to": 180,
-    "weight": 80.11,
-    "time": 8.01,
-    "name": "Al Nobari Street",
-    "oneway": true
-  },
-  {
-    "id": 221,
-    "from": 172,
-    "to": 168,
-    "weight": 10.66,
-    "time": 1.07,
-    "name": "Al Shahid Nabil Shokry Street",
-    "oneway": true
-  },
-  {
-    "id": 122,
-    "from": 122,
-    "to": 140,
-    "weight": 68.54,
-    "time": 6.85,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 159,
-    "from": 122,
-    "to": 123,
-    "weight": 10.75,
-    "time": 1.07,
-    "name": "Abd Al Hamid Al Kateb Street",
-    "oneway": true
-  },
-  {
-    "id": 124,
-    "from": 199,
-    "to": 126,
-    "weight": 520.84,
-    "time": 52.08,
-    "name": "Sibawayh Elmasry Street",
-    "oneway": true
-  },
-  {
-    "id": 204,
-    "from": 199,
-    "to": 206,
-    "weight": 22.59,
-    "time": 2.26,
-    "name": "Al Shahid Nabil Shokry Street",
-    "oneway": true
-  },
-  {
-    "id": 125,
-    "from": 179,
-    "to": 157,
-    "weight": 86.79,
-    "time": 8.68,
-    "name": "Al Shahid Ahmed Shehata Street",
-    "oneway": true
-  },
-  {
-    "id": 226,
-    "from": 157,
-    "to": 149,
-    "weight": 24.72,
-    "time": 2.47,
-    "name": "Al Shahid Ahmed Shehata Street",
-    "oneway": true
-  },
-  {
-    "id": 126,
-    "from": 104,
-    "to": 105,
-    "weight": 5.77,
-    "time": 0.58,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 127,
-    "from": 105,
-    "to": 98,
-    "weight": 15.92,
-    "time": 1.59,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 148,
-    "from": 105,
-    "to": 113,
-    "weight": 112.14,
-    "time": 11.21,
-    "name": "Ibn Hagar Al Asqalani Street",
-    "oneway": true
-  },
-  {
-    "id": 128,
-    "from": 98,
-    "to": 90,
-    "weight": 13.96,
-    "time": 1.4,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 129,
-    "from": 90,
-    "to": 89,
-    "weight": 21.3,
-    "time": 2.13,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 149,
-    "from": 90,
-    "to": 81,
-    "weight": 30.87,
-    "time": 3.09,
-    "name": "Al Nawwy Street",
-    "oneway": true
-  },
-  {
-    "id": 130,
-    "from": 89,
-    "to": 94,
-    "weight": 7.45,
-    "time": 0.74,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 131,
-    "from": 95,
-    "to": 103,
-    "weight": 19.7,
-    "time": 1.97,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 206,
-    "from": 95,
-    "to": 99,
-    "weight": 13.61,
-    "time": 1.36,
-    "name": "Al Shahid Mohamed Khamis Street",
-    "oneway": true
-  },
-  {
-    "id": 132,
-    "from": 103,
-    "to": 102,
-    "weight": 2.3,
-    "time": 0.23,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 133,
-    "from": 102,
-    "to": 92,
-    "weight": 24.28,
+    "id": 86,
+    "from": 26,
+    "to": 20,
+    "weight": 24.27,
     "time": 2.43,
+    "name": "Ali Ibn Al Madini Street",
+    "oneway": true
+  },
+  {
+    "id": 287,
+    "from": 26,
+    "to": 13,
+    "weight": 34.11,
+    "time": 3.41,
     "name": "Unnamed Street",
     "oneway": true
   },
   {
-    "id": 200,
-    "from": 102,
-    "to": 136,
-    "weight": 169.41,
-    "time": 16.94,
-    "name": "Al Motnby Street",
+    "id": 242,
+    "from": 27,
+    "to": 23,
+    "weight": 9.66,
+    "time": 0.97,
+    "name": "Street 27",
     "oneway": true
   },
   {
-    "id": 134,
-    "from": 92,
-    "to": 86,
-    "weight": 4.94,
-    "time": 0.49,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 135,
-    "from": 86,
-    "to": 88,
-    "weight": 25.85,
-    "time": 2.58,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 140,
-    "from": 86,
-    "to": 74,
-    "weight": 58.65,
-    "time": 5.87,
-    "name": "Al Motnby Street",
+    "id": 257,
+    "from": 27,
+    "to": 38,
+    "weight": 136.12,
+    "time": 13.61,
+    "name": "Al Hassn Ibn Ali Street",
     "oneway": true
   },
   {
     "id": 136,
     "from": 28,
     "to": 50,
-    "weight": 312.28,
-    "time": 31.23,
+    "weight": 313.14,
+    "time": 31.31,
     "name": "Al Motnby Street",
     "oneway": true
   },
   {
-    "id": 137,
-    "from": 50,
-    "to": 61,
-    "weight": 51.09,
-    "time": 5.11,
-    "name": "Al Motnby Street",
+    "id": 17,
+    "from": 29,
+    "to": 37,
+    "weight": 117.61,
+    "time": 11.76,
+    "name": "Gaafar Al Sadeq Street",
     "oneway": true
   },
   {
-    "id": 239,
-    "from": 50,
-    "to": 59,
-    "weight": 43.65,
-    "time": 4.37,
-    "name": "Al Nawwy Street",
+    "id": 18,
+    "from": 29,
+    "to": 36,
+    "weight": 182.27,
+    "time": 18.23,
+    "name": "Gaafar Al Sadeq Street",
     "oneway": true
   },
   {
-    "id": 138,
-    "from": 61,
-    "to": 76,
-    "weight": 72.39,
-    "time": 7.24,
-    "name": "Al Motnby Street",
-    "oneway": true
-  },
-  {
-    "id": 139,
-    "from": 76,
-    "to": 88,
-    "weight": 50.33,
-    "time": 5.03,
-    "name": "Al Motnby Street",
-    "oneway": true
-  },
-  {
-    "id": 238,
-    "from": 76,
-    "to": 106,
-    "weight": 98.3,
-    "time": 9.83,
+    "id": 14,
+    "from": 30,
+    "to": 31,
+    "weight": 13.85,
+    "time": 1.39,
     "name": "Unnamed Street",
     "oneway": true
   },
   {
-    "id": 141,
-    "from": 74,
-    "to": 66,
-    "weight": 45.88,
-    "time": 4.59,
-    "name": "Al Motnby Street",
+    "id": 15,
+    "from": 31,
+    "to": 33,
+    "weight": 23.61,
+    "time": 2.36,
+    "name": "Unnamed Street",
     "oneway": true
   },
   {
-    "id": 143,
-    "from": 74,
-    "to": 68,
-    "weight": 96.63,
-    "time": 9.66,
-    "name": "Street 16",
+    "id": 46,
+    "from": 31,
+    "to": 7,
+    "weight": 271.58,
+    "time": 27.16,
+    "name": "Al Shahid Karim Wagih Seif Street",
     "oneway": true
   },
   {
-    "id": 142,
-    "from": 66,
-    "to": 15,
-    "weight": 390.44,
-    "time": 39.04,
-    "name": "Al Motnby Street",
+    "id": 13,
+    "from": 32,
+    "to": 30,
+    "weight": 19.6,
+    "time": 1.96,
+    "name": "Unnamed Street",
     "oneway": true
   },
   {
-    "id": 146,
-    "from": 111,
-    "to": 106,
-    "weight": 50.05,
-    "time": 5.0,
-    "name": "Ibn Hagar Al Asqalani Street",
+    "id": 241,
+    "from": 32,
+    "to": 9,
+    "weight": 168.91,
+    "time": 16.89,
+    "name": "Al Hassn Ibn Ali Street",
     "oneway": true
   },
   {
-    "id": 208,
-    "from": 111,
-    "to": 113,
-    "weight": 17.7,
-    "time": 1.77,
-    "name": "Al Shahid Mohamed Khamis Street",
+    "id": 12,
+    "from": 34,
+    "to": 32,
+    "weight": 15.5,
+    "time": 1.55,
+    "name": "Unnamed Street",
     "oneway": true
   },
   {
-    "id": 147,
-    "from": 106,
-    "to": 98,
-    "weight": 53.77,
-    "time": 5.38,
-    "name": "Ibn Hagar Al Asqalani Street",
+    "id": 11,
+    "from": 35,
+    "to": 34,
+    "weight": 24.99,
+    "time": 2.5,
+    "name": "Unnamed Street",
     "oneway": true
   },
   {
-    "id": 150,
-    "from": 81,
-    "to": 89,
-    "weight": 34.99,
-    "time": 3.5,
-    "name": "Al Nawwy Street",
+    "id": 227,
+    "from": 35,
+    "to": 55,
+    "weight": 124.19,
+    "time": 12.42,
+    "name": "Al Shahid Karim Wagih Seif Street",
     "oneway": true
   },
   {
-    "id": 151,
-    "from": 81,
-    "to": 64,
-    "weight": 77.78,
-    "time": 7.78,
-    "name": "Al Nawwy Street",
+    "id": 19,
+    "from": 36,
+    "to": 48,
+    "weight": 114.97,
+    "time": 11.5,
+    "name": "Al Shahid Mohamed Abd Al Karim Street",
     "oneway": true
   },
   {
-    "id": 152,
-    "from": 64,
-    "to": 59,
-    "weight": 17.75,
-    "time": 1.77,
-    "name": "Al Nawwy Street",
+    "id": 8,
+    "from": 37,
+    "to": 23,
+    "weight": 141.4,
+    "time": 14.14,
+    "name": "Al Hassn Ibn Ali Street",
     "oneway": true
   },
   {
-    "id": 155,
-    "from": 64,
-    "to": 53,
-    "weight": 82.33,
-    "time": 8.23,
-    "name": "Al Nawwy Street",
+    "id": 16,
+    "from": 37,
+    "to": 38,
+    "weight": 8.85,
+    "time": 0.89,
+    "name": "Gaafar Al Sadeq Street",
     "oneway": true
   },
   {
-    "id": 153,
-    "from": 59,
-    "to": 61,
-    "weight": 31.54,
-    "time": 3.15,
-    "name": "Al Nawwy Street",
-    "oneway": true
-  },
-  {
-    "id": 154,
-    "from": 94,
-    "to": 65,
-    "weight": 342.0,
-    "time": 34.2,
-    "name": "Ibn Hagar Al Asqalani Street",
+    "id": 258,
+    "from": 38,
+    "to": 45,
+    "weight": 32.74,
+    "time": 3.27,
+    "name": "Al Hassn Ibn Ali Street",
     "oneway": true
   },
   {
     "id": 156,
-    "from": 53,
-    "to": 39,
-    "weight": 157.83,
-    "time": 15.78,
+    "from": 39,
+    "to": 53,
+    "weight": 158.27,
+    "time": 15.83,
     "name": "Al Nawwy Street",
     "oneway": true
   },
   {
-    "id": 157,
-    "from": 53,
-    "to": 83,
-    "weight": 139.12,
-    "time": 13.91,
-    "name": "Abou Al Fadl Al Harthi Street",
-    "oneway": true
-  },
-  {
-    "id": 158,
-    "from": 91,
-    "to": 122,
-    "weight": 360.78,
-    "time": 36.08,
-    "name": "Abd Al Hamid Al Kateb Street",
-    "oneway": true
-  },
-  {
-    "id": 160,
-    "from": 123,
-    "to": 154,
-    "weight": 228.64,
-    "time": 22.86,
-    "name": "Abd Al Hamid Al Kateb Street",
-    "oneway": true
-  },
-  {
-    "id": 219,
-    "from": 123,
-    "to": 117,
-    "weight": 9.79,
-    "time": 0.98,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 161,
-    "from": 162,
-    "to": 153,
-    "weight": 67.76,
-    "time": 6.78,
-    "name": "Al Shahid Ahmed Metwali Street",
-    "oneway": true
-  },
-  {
-    "id": 264,
-    "from": 162,
-    "to": 170,
-    "weight": 26.92,
-    "time": 2.69,
-    "name": "Al Hassn Ibn Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 164,
-    "from": 133,
-    "to": 128,
-    "weight": 18.52,
-    "time": 1.85,
-    "name": "Al Shahid Ahmed Metwali Street",
-    "oneway": true
-  },
-  {
-    "id": 284,
-    "from": 133,
-    "to": 115,
-    "weight": 66.32,
-    "time": 6.63,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 165,
-    "from": 128,
-    "to": 120,
-    "weight": 35.35,
-    "time": 3.54,
-    "name": "Al Shahid Ahmed Metwali Street",
-    "oneway": true
-  },
-  {
-    "id": 274,
-    "from": 128,
-    "to": 131,
-    "weight": 7.45,
-    "time": 0.74,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 166,
-    "from": 129,
-    "to": 131,
-    "weight": 32.7,
-    "time": 3.27,
-    "name": "Al Shahid Ahmed Metwali Street",
-    "oneway": true
-  },
-  {
-    "id": 173,
-    "from": 129,
-    "to": 120,
-    "weight": 23.7,
-    "time": 2.37,
-    "name": "Ibn Al Magdy Street",
-    "oneway": true
-  },
-  {
-    "id": 167,
-    "from": 131,
-    "to": 152,
-    "weight": 116.4,
-    "time": 11.64,
-    "name": "Al Shahid Ahmed Metwali Street",
-    "oneway": true
-  },
-  {
-    "id": 168,
-    "from": 152,
-    "to": 155,
-    "weight": 23.58,
-    "time": 2.36,
-    "name": "Al Shahid Ahmed Metwali Street",
-    "oneway": true
-  },
-  {
-    "id": 170,
-    "from": 173,
-    "to": 151,
-    "weight": 77.25,
-    "time": 7.72,
-    "name": "Ibn Al Magdy Street",
-    "oneway": true
-  },
-  {
-    "id": 279,
-    "from": 173,
-    "to": 167,
-    "weight": 48.33,
-    "time": 4.83,
-    "name": "Abd Al Hamid Al Kateb Street",
-    "oneway": true
-  },
-  {
-    "id": 171,
-    "from": 151,
-    "to": 141,
-    "weight": 14.72,
-    "time": 1.47,
-    "name": "Ibn Al Magdy Street",
-    "oneway": true
-  },
-  {
-    "id": 176,
-    "from": 151,
-    "to": 184,
-    "weight": 242.12,
-    "time": 24.21,
-    "name": "Al Shahid Abd Al Mohsen Omairh Street",
-    "oneway": true
-  },
-  {
-    "id": 174,
-    "from": 120,
-    "to": 110,
-    "weight": 70.09,
-    "time": 7.01,
-    "name": "Ibn Al Magdy Street",
-    "oneway": true
-  },
-  {
-    "id": 177,
-    "from": 210,
-    "to": 214,
-    "weight": 19.78,
-    "time": 1.98,
-    "name": "Al Shahid Mohamed Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 305,
-    "from": 210,
-    "to": 212,
-    "weight": 8.4,
-    "time": 0.84,
-    "name": "Abou Sahl Al Kohai Street",
-    "oneway": true
-  },
-  {
-    "id": 178,
-    "from": 214,
-    "to": 224,
-    "weight": 142.75,
-    "time": 14.28,
-    "name": "Al Shahid Mohamed Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 179,
-    "from": 143,
-    "to": 137,
-    "weight": 67.85,
-    "time": 6.78,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 303,
-    "from": 143,
-    "to": 134,
-    "weight": 50.69,
-    "time": 5.07,
-    "name": "Al Hassn Ibn Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 182,
-    "from": 49,
-    "to": 54,
-    "weight": 45.28,
-    "time": 4.53,
-    "name": "Abou Dawoud Al Zahery Street",
-    "oneway": true
-  },
-  {
-    "id": 181,
-    "from": 45,
-    "to": 49,
-    "weight": 32.47,
-    "time": 3.25,
-    "name": "Abou Dawoud Al Zahery Street",
-    "oneway": true
-  },
-  {
-    "id": 259,
-    "from": 45,
-    "to": 52,
-    "weight": 46.4,
-    "time": 4.64,
-    "name": "Al Hassn Ibn Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 183,
-    "from": 54,
-    "to": 56,
-    "weight": 15.1,
-    "time": 1.51,
-    "name": "Abou Dawoud Al Zahery Street",
-    "oneway": true
-  },
-  {
-    "id": 190,
-    "from": 54,
-    "to": 43,
-    "weight": 68.51,
-    "time": 6.85,
+    "id": 85,
+    "from": 40,
+    "to": 26,
+    "weight": 201.94,
+    "time": 20.19,
     "name": "Ali Ibn Al Madini Street",
-    "oneway": true
-  },
-  {
-    "id": 184,
-    "from": 56,
-    "to": 84,
-    "weight": 247.12,
-    "time": 24.71,
-    "name": "Abou Dawoud Al Zahery Street",
     "oneway": true
   },
   {
     "id": 185,
     "from": 41,
     "to": 44,
-    "weight": 15.06,
+    "weight": 15.09,
+    "time": 1.51,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 246,
+    "from": 42,
+    "to": 48,
+    "weight": 39.67,
+    "time": 3.97,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 189,
+    "from": 43,
+    "to": 40,
+    "weight": 15.11,
     "time": 1.51,
     "name": "Unnamed Street",
     "oneway": true
@@ -2199,7 +489,7 @@
     "id": 186,
     "from": 44,
     "to": 46,
-    "weight": 15.07,
+    "weight": 15.1,
     "time": 1.51,
     "name": "Unnamed Street",
     "oneway": true
@@ -2208,16 +498,34 @@
     "id": 193,
     "from": 44,
     "to": 57,
-    "weight": 118.54,
-    "time": 11.85,
+    "weight": 118.86,
+    "time": 11.89,
     "name": "Al Shahid Shaaban Rezq Street",
+    "oneway": true
+  },
+  {
+    "id": 181,
+    "from": 45,
+    "to": 49,
+    "weight": 32.53,
+    "time": 3.25,
+    "name": "Abou Dawoud Al Zahery Street",
+    "oneway": true
+  },
+  {
+    "id": 259,
+    "from": 45,
+    "to": 52,
+    "weight": 46.5,
+    "time": 4.65,
+    "name": "Al Hassn Ibn Ali Street",
     "oneway": true
   },
   {
     "id": 187,
     "from": 46,
     "to": 47,
-    "weight": 16.07,
+    "weight": 16.12,
     "time": 1.61,
     "name": "Unnamed Street",
     "oneway": true
@@ -2226,7 +534,7 @@
     "id": 188,
     "from": 47,
     "to": 43,
-    "weight": 24.36,
+    "weight": 24.42,
     "time": 2.44,
     "name": "Unnamed Street",
     "oneway": true
@@ -2235,224 +543,116 @@
     "id": 273,
     "from": 47,
     "to": 56,
-    "weight": 60.63,
-    "time": 6.06,
+    "weight": 60.77,
+    "time": 6.08,
     "name": "Ali Ibn Al Madini Street",
     "oneway": true
   },
   {
-    "id": 189,
-    "from": 43,
-    "to": 40,
-    "weight": 15.07,
+    "id": 20,
+    "from": 48,
+    "to": 127,
+    "weight": 380.18,
+    "time": 38.02,
+    "name": "Al Shahid Mohamed Abd Al Karim Street",
+    "oneway": true
+  },
+  {
+    "id": 180,
+    "from": 49,
+    "to": 51,
+    "weight": 7.23,
+    "time": 0.72,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 182,
+    "from": 49,
+    "to": 54,
+    "weight": 45.41,
+    "time": 4.54,
+    "name": "Abou Dawoud Al Zahery Street",
+    "oneway": true
+  },
+  {
+    "id": 137,
+    "from": 50,
+    "to": 61,
+    "weight": 51.2,
+    "time": 5.12,
+    "name": "Al Motnby Street",
+    "oneway": true
+  },
+  {
+    "id": 239,
+    "from": 50,
+    "to": 59,
+    "weight": 43.73,
+    "time": 4.37,
+    "name": "Al Nawwy Street",
+    "oneway": true
+  },
+  {
+    "id": 82,
+    "from": 51,
+    "to": 52,
+    "weight": 31.99,
+    "time": 3.2,
+    "name": "Abou Dawoud Al Zahery Street",
+    "oneway": true
+  },
+  {
+    "id": 260,
+    "from": 52,
+    "to": 58,
+    "weight": 36.3,
+    "time": 3.63,
+    "name": "Al Hassn Ibn Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 155,
+    "from": 53,
+    "to": 64,
+    "weight": 82.56,
+    "time": 8.26,
+    "name": "Al Nawwy Street",
+    "oneway": true
+  },
+  {
+    "id": 157,
+    "from": 53,
+    "to": 83,
+    "weight": 139.41,
+    "time": 13.94,
+    "name": "Abou Al Fadl Al Harthi Street",
+    "oneway": true
+  },
+  {
+    "id": 183,
+    "from": 54,
+    "to": 56,
+    "weight": 15.14,
     "time": 1.51,
-    "name": "Unnamed Street",
+    "name": "Abou Dawoud Al Zahery Street",
     "oneway": true
   },
   {
-    "id": 191,
-    "from": 3,
-    "to": 18,
-    "weight": 108.35,
-    "time": 10.83,
-    "name": "Al Hassn Ibn Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 192,
-    "from": 18,
-    "to": 30,
-    "weight": 64.67,
-    "time": 6.47,
-    "name": "Al Hassn Ibn Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 195,
-    "from": 60,
-    "to": 63,
-    "weight": 23.07,
-    "time": 2.31,
-    "name": "Al Shahid Shaaban Rezq Street",
-    "oneway": true
-  },
-  {
-    "id": 196,
-    "from": 63,
-    "to": 69,
-    "weight": 62.51,
-    "time": 6.25,
-    "name": "Al Shahid Shaaban Rezq Street",
-    "oneway": true
-  },
-  {
-    "id": 197,
-    "from": 10,
-    "to": 19,
-    "weight": 80.27,
-    "time": 8.03,
-    "name": "Yehya Ibn Saeid Street",
-    "oneway": true
-  },
-  {
-    "id": 254,
-    "from": 10,
-    "to": 12,
-    "weight": 48.38,
-    "time": 4.84,
-    "name": "Al Hassn Ibn Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 198,
-    "from": 19,
-    "to": 21,
-    "weight": 8.98,
-    "time": 0.9,
-    "name": "Yehya Ibn Saeid Street",
-    "oneway": true
-  },
-  {
-    "id": 199,
-    "from": 21,
-    "to": 63,
-    "weight": 245.04,
-    "time": 24.5,
-    "name": "Yehya Ibn Saeid Street",
-    "oneway": true
-  },
-  {
-    "id": 270,
-    "from": 21,
-    "to": 24,
-    "weight": 8.19,
-    "time": 0.82,
+    "id": 190,
+    "from": 54,
+    "to": 43,
+    "weight": 68.66,
+    "time": 6.87,
     "name": "Ali Ibn Al Madini Street",
-    "oneway": true
-  },
-  {
-    "id": 203,
-    "from": 192,
-    "to": 199,
-    "weight": 15.02,
-    "time": 1.5,
-    "name": "Al Shahid Nabil Shokry Street",
-    "oneway": true
-  },
-  {
-    "id": 235,
-    "from": 192,
-    "to": 187,
-    "weight": 27.59,
-    "time": 2.76,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 205,
-    "from": 206,
-    "to": 215,
-    "weight": 76.25,
-    "time": 7.62,
-    "name": "Al Shahid Nabil Shokry Street",
-    "oneway": true
-  },
-  {
-    "id": 207,
-    "from": 99,
-    "to": 111,
-    "weight": 40.95,
-    "time": 4.1,
-    "name": "Al Shahid Mohamed Khamis Street",
-    "oneway": true
-  },
-  {
-    "id": 237,
-    "from": 99,
-    "to": 87,
-    "weight": 35.79,
-    "time": 3.58,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 209,
-    "from": 113,
-    "to": 125,
-    "weight": 65.61,
-    "time": 6.56,
-    "name": "Al Shahid Mohamed Khamis Street",
-    "oneway": true
-  },
-  {
-    "id": 210,
-    "from": 154,
-    "to": 166,
-    "weight": 36.22,
-    "time": 3.62,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 296,
-    "from": 154,
-    "to": 159,
-    "weight": 26.8,
-    "time": 2.68,
-    "name": "Abd Al Hamid Al Kateb Street",
-    "oneway": true
-  },
-  {
-    "id": 211,
-    "from": 164,
-    "to": 145,
-    "weight": 42.48,
-    "time": 4.25,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 295,
-    "from": 164,
-    "to": 158,
-    "weight": 26.18,
-    "time": 2.62,
-    "name": "Abd Al Hamid Al Kateb Street",
-    "oneway": true
-  },
-  {
-    "id": 212,
-    "from": 178,
-    "to": 174,
-    "weight": 116.8,
-    "time": 11.68,
-    "name": "Unnamed Street",
-    "oneway": true
-  },
-  {
-    "id": 292,
-    "from": 178,
-    "to": 161,
-    "weight": 77.18,
-    "time": 7.72,
-    "name": "Al Shahid Karim Wagih Seif Street",
-    "oneway": true
-  },
-  {
-    "id": 214,
-    "from": 73,
-    "to": 104,
-    "weight": 352.83,
-    "time": 35.28,
-    "name": "Ibn Hagar Al Asqalani Street",
     "oneway": true
   },
   {
     "id": 215,
     "from": 55,
     "to": 66,
-    "weight": 93.72,
-    "time": 9.37,
+    "weight": 93.96,
+    "time": 9.4,
     "name": "Street 16",
     "oneway": true
   },
@@ -2460,106 +660,1294 @@
     "id": 228,
     "from": 55,
     "to": 68,
-    "weight": 55.83,
-    "time": 5.58,
+    "weight": 55.95,
+    "time": 5.6,
     "name": "Al Shahid Karim Wagih Seif Street",
     "oneway": true
   },
   {
-    "id": 216,
-    "from": 135,
-    "to": 206,
-    "weight": 522.09,
-    "time": 52.21,
-    "name": "Sibawayh Elmasry Street",
+    "id": 184,
+    "from": 56,
+    "to": 84,
+    "weight": 247.81,
+    "time": 24.78,
+    "name": "Abou Dawoud Al Zahery Street",
     "oneway": true
   },
   {
-    "id": 220,
-    "from": 219,
-    "to": 172,
-    "weight": 252.4,
-    "time": 25.24,
-    "name": "Al Shahid Nabil Shokry Street",
+    "id": 90,
+    "from": 57,
+    "to": 24,
+    "weight": 241.05,
+    "time": 24.11,
+    "name": "Yehya Ibn Saeid Street",
+    "oneway": true
+  },
+  {
+    "id": 194,
+    "from": 57,
+    "to": 60,
+    "weight": 25.57,
+    "time": 2.56,
+    "name": "Al Shahid Shaaban Rezq Street",
+    "oneway": true
+  },
+  {
+    "id": 40,
+    "from": 58,
+    "to": 67,
+    "weight": 30.8,
+    "time": 3.08,
+    "name": "Ibn Al Magdy Street",
+    "oneway": true
+  },
+  {
+    "id": 261,
+    "from": 58,
+    "to": 71,
+    "weight": 40.81,
+    "time": 4.08,
+    "name": "Al Hassn Ibn Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 152,
+    "from": 59,
+    "to": 64,
+    "weight": 17.78,
+    "time": 1.78,
+    "name": "Al Nawwy Street",
+    "oneway": true
+  },
+  {
+    "id": 153,
+    "from": 59,
+    "to": 61,
+    "weight": 31.63,
+    "time": 3.16,
+    "name": "Al Nawwy Street",
+    "oneway": true
+  },
+  {
+    "id": 195,
+    "from": 60,
+    "to": 63,
+    "weight": 23.13,
+    "time": 2.31,
+    "name": "Al Shahid Shaaban Rezq Street",
+    "oneway": true
+  },
+  {
+    "id": 272,
+    "from": 60,
+    "to": 62,
+    "weight": 6.67,
+    "time": 0.67,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 138,
+    "from": 61,
+    "to": 76,
+    "weight": 72.55,
+    "time": 7.25,
+    "name": "Al Motnby Street",
+    "oneway": true
+  },
+  {
+    "id": 89,
+    "from": 62,
+    "to": 46,
+    "weight": 143.11,
+    "time": 14.31,
+    "name": "Al Shahid Shaaban Rezq Street",
+    "oneway": true
+  },
+  {
+    "id": 196,
+    "from": 63,
+    "to": 69,
+    "weight": 62.69,
+    "time": 6.27,
+    "name": "Al Shahid Shaaban Rezq Street",
+    "oneway": true
+  },
+  {
+    "id": 151,
+    "from": 64,
+    "to": 81,
+    "weight": 77.94,
+    "time": 7.79,
+    "name": "Al Nawwy Street",
+    "oneway": true
+  },
+  {
+    "id": 142,
+    "from": 66,
+    "to": 15,
+    "weight": 391.43,
+    "time": 39.14,
+    "name": "Al Motnby Street",
+    "oneway": true
+  },
+  {
+    "id": 41,
+    "from": 67,
+    "to": 97,
+    "weight": 203.82,
+    "time": 20.38,
+    "name": "Ibn Al Magdy Street",
+    "oneway": true
+  },
+  {
+    "id": 224,
+    "from": 67,
+    "to": 70,
+    "weight": 8.58,
+    "time": 0.86,
+    "name": "Unnamed Street",
     "oneway": true
   },
   {
     "id": 229,
     "from": 68,
     "to": 156,
-    "weight": 329.4,
-    "time": 32.94,
+    "weight": 330.07,
+    "time": 33.01,
     "name": "Al Shahid Karim Wagih Seif Street",
     "oneway": true
   },
   {
-    "id": 231,
-    "from": 159,
-    "to": 166,
-    "weight": 24.24,
-    "time": 2.42,
+    "id": 252,
+    "from": 69,
+    "to": 34,
+    "weight": 187.12,
+    "time": 18.71,
     "name": "Al Shahid Karim Wagih Seif Street",
     "oneway": true
   },
   {
-    "id": 297,
-    "from": 159,
-    "to": 161,
-    "weight": 14.54,
-    "time": 1.45,
+    "id": 39,
+    "from": 70,
+    "to": 71,
+    "weight": 28.92,
+    "time": 2.89,
+    "name": "Ibn Al Magdy Street",
+    "oneway": true
+  },
+  {
+    "id": 262,
+    "from": 71,
+    "to": 130,
+    "weight": 235.99,
+    "time": 23.6,
+    "name": "Al Hassn Ibn Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 38,
+    "from": 72,
+    "to": 70,
+    "weight": 36.68,
+    "time": 3.67,
+    "name": "Ibn Al Magdy Street",
+    "oneway": true
+  },
+  {
+    "id": 214,
+    "from": 73,
+    "to": 104,
+    "weight": 353.88,
+    "time": 35.39,
+    "name": "Ibn Hagar Al Asqalani Street",
+    "oneway": true
+  },
+  {
+    "id": 141,
+    "from": 74,
+    "to": 66,
+    "weight": 45.98,
+    "time": 4.6,
+    "name": "Al Motnby Street",
+    "oneway": true
+  },
+  {
+    "id": 143,
+    "from": 74,
+    "to": 68,
+    "weight": 96.88,
+    "time": 9.69,
+    "name": "Street 16",
+    "oneway": true
+  },
+  {
+    "id": 88,
+    "from": 75,
+    "to": 62,
+    "weight": 88.79,
+    "time": 8.88,
+    "name": "Al Shahid Shaaban Rezq Street",
+    "oneway": true
+  },
+  {
+    "id": 251,
+    "from": 75,
+    "to": 69,
+    "weight": 40.96,
+    "time": 4.1,
+    "name": "Al Shahid Karim Wagih Seif Street",
+    "oneway": true
+  },
+  {
+    "id": 139,
+    "from": 76,
+    "to": 88,
+    "weight": 50.43,
+    "time": 5.04,
+    "name": "Al Motnby Street",
+    "oneway": true
+  },
+  {
+    "id": 238,
+    "from": 76,
+    "to": 106,
+    "weight": 98.53,
+    "time": 9.85,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 37,
+    "from": 77,
+    "to": 72,
+    "weight": 26.89,
+    "time": 2.69,
+    "name": "Ibn Al Magdy Street",
+    "oneway": true
+  },
+  {
+    "id": 70,
+    "from": 77,
+    "to": 80,
+    "weight": 14.96,
+    "time": 1.5,
+    "name": "Al Shahid Moures Qalds Street",
+    "oneway": true
+  },
+  {
+    "id": 78,
+    "from": 78,
+    "to": 72,
+    "weight": 16.51,
+    "time": 1.65,
+    "name": "Al Shahid Moures Qalds Street",
+    "oneway": true
+  },
+  {
+    "id": 223,
+    "from": 78,
+    "to": 80,
+    "weight": 9.1,
+    "time": 0.91,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 81,
+    "from": 79,
+    "to": 51,
+    "weight": 210.39,
+    "time": 21.04,
+    "name": "Abou Dawoud Al Zahery Street",
+    "oneway": true
+  },
+  {
+    "id": 71,
+    "from": 80,
+    "to": 114,
+    "weight": 126.13,
+    "time": 12.61,
+    "name": "Al Shahid Moures Qalds Street",
+    "oneway": true
+  },
+  {
+    "id": 150,
+    "from": 81,
+    "to": 89,
+    "weight": 35.07,
+    "time": 3.51,
+    "name": "Al Nawwy Street",
+    "oneway": true
+  },
+  {
+    "id": 80,
+    "from": 82,
+    "to": 79,
+    "weight": 31.85,
+    "time": 3.19,
+    "name": "Abou Dawoud Al Zahery Street",
+    "oneway": true
+  },
+  {
+    "id": 84,
+    "from": 82,
+    "to": 101,
+    "weight": 67.36,
+    "time": 6.74,
+    "name": "Ibn Al Magdy Street",
+    "oneway": true
+  },
+  {
+    "id": 250,
+    "from": 84,
+    "to": 75,
+    "weight": 42.68,
+    "time": 4.27,
+    "name": "Al Shahid Karim Wagih Seif Street",
+    "oneway": true
+  },
+  {
+    "id": 135,
+    "from": 86,
+    "to": 88,
+    "weight": 25.92,
+    "time": 2.59,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 140,
+    "from": 86,
+    "to": 74,
+    "weight": 58.78,
+    "time": 5.88,
+    "name": "Al Motnby Street",
+    "oneway": true
+  },
+  {
+    "id": 237,
+    "from": 87,
+    "to": 99,
+    "weight": 35.89,
+    "time": 3.59,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 130,
+    "from": 89,
+    "to": 94,
+    "weight": 7.47,
+    "time": 0.75,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 129,
+    "from": 90,
+    "to": 89,
+    "weight": 21.36,
+    "time": 2.14,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 149,
+    "from": 90,
+    "to": 81,
+    "weight": 30.93,
+    "time": 3.09,
+    "name": "Al Nawwy Street",
+    "oneway": true
+  },
+  {
+    "id": 158,
+    "from": 91,
+    "to": 122,
+    "weight": 361.82,
+    "time": 36.18,
     "name": "Abd Al Hamid Al Kateb Street",
     "oneway": true
   },
   {
-    "id": 232,
-    "from": 166,
-    "to": 175,
-    "weight": 30.07,
-    "time": 3.01,
+    "id": 134,
+    "from": 92,
+    "to": 86,
+    "weight": 4.95,
+    "time": 0.49,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 36,
+    "from": 93,
+    "to": 77,
+    "weight": 106.15,
+    "time": 10.62,
+    "name": "Ibn Al Magdy Street",
+    "oneway": true
+  },
+  {
+    "id": 286,
+    "from": 93,
+    "to": 115,
+    "weight": 106.91,
+    "time": 10.69,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 154,
+    "from": 94,
+    "to": 65,
+    "weight": 342.97,
+    "time": 34.3,
+    "name": "Ibn Hagar Al Asqalani Street",
+    "oneway": true
+  },
+  {
+    "id": 131,
+    "from": 95,
+    "to": 103,
+    "weight": 19.75,
+    "time": 1.98,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 206,
+    "from": 95,
+    "to": 99,
+    "weight": 13.64,
+    "time": 1.36,
+    "name": "Al Shahid Mohamed Khamis Street",
+    "oneway": true
+  },
+  {
+    "id": 33,
+    "from": 96,
+    "to": 101,
+    "weight": 15.98,
+    "time": 1.6,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 83,
+    "from": 96,
+    "to": 79,
+    "weight": 61.61,
+    "time": 6.16,
+    "name": "Ibn Al Magdy Street",
+    "oneway": true
+  },
+  {
+    "id": 32,
+    "from": 97,
+    "to": 96,
+    "weight": 16.89,
+    "time": 1.69,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 128,
+    "from": 98,
+    "to": 90,
+    "weight": 13.98,
+    "time": 1.4,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 207,
+    "from": 99,
+    "to": 111,
+    "weight": 41.04,
+    "time": 4.1,
+    "name": "Al Shahid Mohamed Khamis Street",
+    "oneway": true
+  },
+  {
+    "id": 79,
+    "from": 100,
+    "to": 82,
+    "weight": 69.48,
+    "time": 6.95,
+    "name": "Abou Dawoud Al Zahery Street",
+    "oneway": true
+  },
+  {
+    "id": 249,
+    "from": 100,
+    "to": 84,
+    "weight": 34.49,
+    "time": 3.45,
     "name": "Al Shahid Karim Wagih Seif Street",
     "oneway": true
   },
   {
-    "id": 234,
-    "from": 180,
-    "to": 221,
-    "weight": 225.45,
-    "time": 22.54,
-    "name": "Al Shahid Karim Wagih Seif Street",
+    "id": 34,
+    "from": 101,
+    "to": 108,
+    "weight": 13.73,
+    "time": 1.37,
+    "name": "Unnamed Street",
     "oneway": true
   },
   {
-    "id": 244,
-    "from": 16,
-    "to": 4,
-    "weight": 96.8,
-    "time": 9.68,
-    "name": "Street 27",
+    "id": 133,
+    "from": 102,
+    "to": 92,
+    "weight": 24.34,
+    "time": 2.43,
+    "name": "Unnamed Street",
     "oneway": true
   },
   {
-    "id": 242,
-    "from": 27,
-    "to": 23,
-    "weight": 9.64,
+    "id": 200,
+    "from": 102,
+    "to": 136,
+    "weight": 169.78,
+    "time": 16.98,
+    "name": "Al Motnby Street",
+    "oneway": true
+  },
+  {
+    "id": 132,
+    "from": 103,
+    "to": 102,
+    "weight": 2.31,
+    "time": 0.23,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 126,
+    "from": 104,
+    "to": 105,
+    "weight": 5.79,
+    "time": 0.58,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 127,
+    "from": 105,
+    "to": 98,
+    "weight": 15.96,
+    "time": 1.6,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 148,
+    "from": 105,
+    "to": 113,
+    "weight": 112.46,
+    "time": 11.25,
+    "name": "Ibn Hagar Al Asqalani Street",
+    "oneway": true
+  },
+  {
+    "id": 147,
+    "from": 106,
+    "to": 98,
+    "weight": 53.93,
+    "time": 5.39,
+    "name": "Ibn Hagar Al Asqalani Street",
+    "oneway": true
+  },
+  {
+    "id": 31,
+    "from": 107,
+    "to": 97,
+    "weight": 16.58,
+    "time": 1.66,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 35,
+    "from": 107,
+    "to": 93,
+    "weight": 39.51,
+    "time": 3.95,
+    "name": "Ibn Al Magdy Street",
+    "oneway": true
+  },
+  {
+    "id": 28,
+    "from": 108,
+    "to": 110,
+    "weight": 18.6,
+    "time": 1.86,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 65,
+    "from": 108,
+    "to": 138,
+    "weight": 148.49,
+    "time": 14.85,
+    "name": "Ibn Al Magdy Street",
+    "oneway": true
+  },
+  {
+    "id": 30,
+    "from": 109,
+    "to": 107,
+    "weight": 9.09,
+    "time": 0.91,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 285,
+    "from": 109,
+    "to": 115,
+    "weight": 73.5,
+    "time": 7.35,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 29,
+    "from": 110,
+    "to": 109,
+    "weight": 4.55,
+    "time": 0.45,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 146,
+    "from": 111,
+    "to": 106,
+    "weight": 50.19,
+    "time": 5.02,
+    "name": "Ibn Hagar Al Asqalani Street",
+    "oneway": true
+  },
+  {
+    "id": 208,
+    "from": 111,
+    "to": 113,
+    "weight": 17.73,
+    "time": 1.77,
+    "name": "Al Shahid Mohamed Khamis Street",
+    "oneway": true
+  },
+  {
+    "id": 213,
+    "from": 112,
+    "to": 121,
+    "weight": 84.19,
+    "time": 8.42,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 209,
+    "from": 113,
+    "to": 125,
+    "weight": 65.75,
+    "time": 6.58,
+    "name": "Al Shahid Mohamed Khamis Street",
+    "oneway": true
+  },
+  {
+    "id": 72,
+    "from": 114,
+    "to": 121,
+    "weight": 38.75,
+    "time": 3.88,
+    "name": "Al Shahid Moures Qalds Street",
+    "oneway": true
+  },
+  {
+    "id": 222,
+    "from": 114,
+    "to": 116,
+    "weight": 9.18,
+    "time": 0.92,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 284,
+    "from": 115,
+    "to": 133,
+    "weight": 66.46,
+    "time": 6.65,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 77,
+    "from": 116,
+    "to": 78,
+    "weight": 135.74,
+    "time": 13.57,
+    "name": "Al Shahid Moures Qalds Street",
+    "oneway": true
+  },
+  {
+    "id": 59,
+    "from": 117,
+    "to": 118,
+    "weight": 10.85,
+    "time": 1.08,
+    "name": "Abd Al Hamid Al Kateb Street",
+    "oneway": true
+  },
+  {
+    "id": 60,
+    "from": 118,
+    "to": 85,
+    "weight": 356.71,
+    "time": 35.67,
+    "name": "Abd Al Hamid Al Kateb Street",
+    "oneway": true
+  },
+  {
+    "id": 121,
+    "from": 118,
+    "to": 122,
+    "weight": 9.55,
     "time": 0.96,
-    "name": "Street 27",
+    "name": "Unnamed Street",
     "oneway": true
   },
   {
-    "id": 257,
-    "from": 27,
-    "to": 38,
-    "weight": 135.78,
-    "time": 13.58,
+    "id": 174,
+    "from": 120,
+    "to": 110,
+    "weight": 70.22,
+    "time": 7.02,
+    "name": "Ibn Al Magdy Street",
+    "oneway": true
+  },
+  {
+    "id": 73,
+    "from": 121,
+    "to": 146,
+    "weight": 92.16,
+    "time": 9.22,
+    "name": "Al Shahid Moures Qalds Street",
+    "oneway": true
+  },
+  {
+    "id": 122,
+    "from": 122,
+    "to": 140,
+    "weight": 68.66,
+    "time": 6.87,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 159,
+    "from": 122,
+    "to": 123,
+    "weight": 10.78,
+    "time": 1.08,
+    "name": "Abd Al Hamid Al Kateb Street",
+    "oneway": true
+  },
+  {
+    "id": 160,
+    "from": 123,
+    "to": 154,
+    "weight": 229.29,
+    "time": 22.93,
+    "name": "Abd Al Hamid Al Kateb Street",
+    "oneway": true
+  },
+  {
+    "id": 219,
+    "from": 123,
+    "to": 117,
+    "weight": 9.81,
+    "time": 0.98,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 113,
+    "from": 124,
+    "to": 150,
+    "weight": 274.25,
+    "time": 27.43,
+    "name": "Al Nobari Street",
+    "oneway": true
+  },
+  {
+    "id": 58,
+    "from": 125,
+    "to": 117,
+    "weight": 91.18,
+    "time": 9.12,
+    "name": "Abd Al Hamid Al Kateb Street",
+    "oneway": true
+  },
+  {
+    "id": 165,
+    "from": 128,
+    "to": 120,
+    "weight": 35.45,
+    "time": 3.55,
+    "name": "Al Shahid Ahmed Metwali Street",
+    "oneway": true
+  },
+  {
+    "id": 274,
+    "from": 128,
+    "to": 131,
+    "weight": 7.46,
+    "time": 0.75,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 166,
+    "from": 129,
+    "to": 131,
+    "weight": 32.8,
+    "time": 3.28,
+    "name": "Al Shahid Ahmed Metwali Street",
+    "oneway": true
+  },
+  {
+    "id": 173,
+    "from": 129,
+    "to": 120,
+    "weight": 23.74,
+    "time": 2.37,
+    "name": "Ibn Al Magdy Street",
+    "oneway": true
+  },
+  {
+    "id": 21,
+    "from": 130,
+    "to": 134,
+    "weight": 12.23,
+    "time": 1.22,
+    "name": "Al Buzjani Street",
+    "oneway": true
+  },
+  {
+    "id": 263,
+    "from": 130,
+    "to": 162,
+    "weight": 105.8,
+    "time": 10.58,
     "name": "Al Hassn Ibn Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 167,
+    "from": 131,
+    "to": 152,
+    "weight": 116.72,
+    "time": 11.67,
+    "name": "Al Shahid Ahmed Metwali Street",
+    "oneway": true
+  },
+  {
+    "id": 57,
+    "from": 132,
+    "to": 125,
+    "weight": 25.92,
+    "time": 2.59,
+    "name": "Abd Al Hamid Al Kateb Street",
+    "oneway": true
+  },
+  {
+    "id": 145,
+    "from": 132,
+    "to": 103,
+    "weight": 138.39,
+    "time": 13.84,
+    "name": "Al Shahid Mohamed Khamis Street",
+    "oneway": true
+  },
+  {
+    "id": 164,
+    "from": 133,
+    "to": 128,
+    "weight": 18.57,
+    "time": 1.86,
+    "name": "Al Shahid Ahmed Metwali Street",
+    "oneway": true
+  },
+  {
+    "id": 22,
+    "from": 134,
+    "to": 137,
+    "weight": 42.98,
+    "time": 4.3,
+    "name": "Al Buzjani Street",
+    "oneway": true
+  },
+  {
+    "id": 304,
+    "from": 134,
+    "to": 37,
+    "weight": 406.39,
+    "time": 40.64,
+    "name": "Al Hassn Ibn Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 216,
+    "from": 135,
+    "to": 206,
+    "weight": 523.53,
+    "time": 52.35,
+    "name": "Sibawayh Elmasry Street",
+    "oneway": true
+  },
+  {
+    "id": 56,
+    "from": 136,
+    "to": 132,
+    "weight": 46.28,
+    "time": 4.63,
+    "name": "Abd Al Hamid Al Kateb Street",
+    "oneway": true
+  },
+  {
+    "id": 23,
+    "from": 137,
+    "to": 163,
+    "weight": 134.45,
+    "time": 13.44,
+    "name": "Al Buzjani Street",
+    "oneway": true
+  },
+  {
+    "id": 66,
+    "from": 138,
+    "to": 144,
+    "weight": 14.94,
+    "time": 1.49,
+    "name": "Ibn Al Magdy Street",
+    "oneway": true
+  },
+  {
+    "id": 55,
+    "from": 139,
+    "to": 136,
+    "weight": 36.32,
+    "time": 3.63,
+    "name": "Abd Al Hamid Al Kateb Street",
+    "oneway": true
+  },
+  {
+    "id": 144,
+    "from": 139,
+    "to": 92,
+    "weight": 187.85,
+    "time": 18.79,
+    "name": "Al Motnby Street",
+    "oneway": true
+  },
+  {
+    "id": 112,
+    "from": 140,
+    "to": 119,
+    "weight": 317.74,
+    "time": 31.77,
+    "name": "Al Nobari Street",
+    "oneway": true
+  },
+  {
+    "id": 123,
+    "from": 140,
+    "to": 147,
+    "weight": 10.86,
+    "time": 1.09,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 69,
+    "from": 141,
+    "to": 138,
+    "weight": 12.2,
+    "time": 1.22,
+    "name": "Al Shahid Abd Al Mohsen Omairh Street",
+    "oneway": true
+  },
+  {
+    "id": 172,
+    "from": 141,
+    "to": 129,
+    "weight": 55.85,
+    "time": 5.58,
+    "name": "Ibn Al Magdy Street",
+    "oneway": true
+  },
+  {
+    "id": 111,
+    "from": 142,
+    "to": 140,
+    "weight": 10.17,
+    "time": 1.02,
+    "name": "Al Nobari Street",
+    "oneway": true
+  },
+  {
+    "id": 218,
+    "from": 142,
+    "to": 123,
+    "weight": 68.53,
+    "time": 6.85,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 179,
+    "from": 143,
+    "to": 137,
+    "weight": 68.05,
+    "time": 6.8,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 303,
+    "from": 143,
+    "to": 134,
+    "weight": 50.8,
+    "time": 5.08,
+    "name": "Al Hassn Ibn Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 67,
+    "from": 144,
+    "to": 167,
+    "weight": 78.57,
+    "time": 7.86,
+    "name": "Ibn Al Magdy Street",
+    "oneway": true
+  },
+  {
+    "id": 175,
+    "from": 144,
+    "to": 151,
+    "weight": 12.53,
+    "time": 1.25,
+    "name": "Al Shahid Abd Al Mohsen Omairh Street",
+    "oneway": true
+  },
+  {
+    "id": 248,
+    "from": 145,
+    "to": 100,
+    "weight": 179.85,
+    "time": 17.98,
+    "name": "Al Shahid Karim Wagih Seif Street",
+    "oneway": true
+  },
+  {
+    "id": 74,
+    "from": 146,
+    "to": 152,
+    "weight": 10.2,
+    "time": 1.02,
+    "name": "Al Shahid Moures Qalds Street",
+    "oneway": true
+  },
+  {
+    "id": 163,
+    "from": 146,
+    "to": 133,
+    "weight": 101.68,
+    "time": 10.17,
+    "name": "Al Shahid Ahmed Metwali Street",
+    "oneway": true
+  },
+  {
+    "id": 116,
+    "from": 147,
+    "to": 148,
+    "weight": 10.07,
+    "time": 1.01,
+    "name": "Al Nobari Street",
+    "oneway": true
+  },
+  {
+    "id": 117,
+    "from": 148,
+    "to": 160,
+    "weight": 73.98,
+    "time": 7.4,
+    "name": "Al Nobari Street",
+    "oneway": true
+  },
+  {
+    "id": 217,
+    "from": 148,
+    "to": 142,
+    "weight": 10.85,
+    "time": 1.08,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 115,
+    "from": 149,
+    "to": 147,
+    "weight": 21.6,
+    "time": 2.16,
+    "name": "Al Nobari Street",
+    "oneway": true
+  },
+  {
+    "id": 114,
+    "from": 150,
+    "to": 149,
+    "weight": 26.73,
+    "time": 2.67,
+    "name": "Al Nobari Street",
+    "oneway": true
+  },
+  {
+    "id": 225,
+    "from": 150,
+    "to": 157,
+    "weight": 23.76,
+    "time": 2.38,
+    "name": "Al Shahid Ahmed Shehata Street",
+    "oneway": true
+  },
+  {
+    "id": 171,
+    "from": 151,
+    "to": 141,
+    "weight": 14.75,
+    "time": 1.48,
+    "name": "Ibn Al Magdy Street",
+    "oneway": true
+  },
+  {
+    "id": 176,
+    "from": 151,
+    "to": 184,
+    "weight": 242.76,
+    "time": 24.28,
+    "name": "Al Shahid Abd Al Mohsen Omairh Street",
+    "oneway": true
+  },
+  {
+    "id": 168,
+    "from": 152,
+    "to": 155,
+    "weight": 23.64,
+    "time": 2.36,
+    "name": "Al Shahid Ahmed Metwali Street",
+    "oneway": true
+  },
+  {
+    "id": 76,
+    "from": 153,
+    "to": 116,
+    "weight": 130.63,
+    "time": 13.06,
+    "name": "Al Shahid Moures Qalds Street",
+    "oneway": true
+  },
+  {
+    "id": 162,
+    "from": 153,
+    "to": 146,
+    "weight": 17.42,
+    "time": 1.74,
+    "name": "Al Shahid Ahmed Metwali Street",
+    "oneway": true
+  },
+  {
+    "id": 210,
+    "from": 154,
+    "to": 166,
+    "weight": 36.29,
+    "time": 3.63,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 296,
+    "from": 154,
+    "to": 159,
+    "weight": 26.87,
+    "time": 2.69,
+    "name": "Abd Al Hamid Al Kateb Street",
+    "oneway": true
+  },
+  {
+    "id": 75,
+    "from": 155,
+    "to": 153,
+    "weight": 10.43,
+    "time": 1.04,
+    "name": "Al Shahid Moures Qalds Street",
+    "oneway": true
+  },
+  {
+    "id": 169,
+    "from": 155,
+    "to": 170,
+    "weight": 67.4,
+    "time": 6.74,
+    "name": "Al Shahid Ahmed Metwali Street",
+    "oneway": true
+  },
+  {
+    "id": 54,
+    "from": 156,
+    "to": 139,
+    "weight": 61.5,
+    "time": 6.15,
+    "name": "Abd Al Hamid Al Kateb Street",
+    "oneway": true
+  },
+  {
+    "id": 230,
+    "from": 156,
+    "to": 159,
+    "weight": 10.76,
+    "time": 1.08,
+    "name": "Al Shahid Karim Wagih Seif Street",
+    "oneway": true
+  },
+  {
+    "id": 125,
+    "from": 157,
+    "to": 179,
+    "weight": 86.95,
+    "time": 8.7,
+    "name": "Al Shahid Ahmed Shehata Street",
+    "oneway": true
+  },
+  {
+    "id": 226,
+    "from": 157,
+    "to": 149,
+    "weight": 24.78,
+    "time": 2.48,
+    "name": "Al Shahid Ahmed Shehata Street",
     "oneway": true
   },
   {
     "id": 247,
     "from": 158,
     "to": 145,
-    "weight": 31.88,
+    "weight": 31.94,
     "time": 3.19,
     "name": "Al Shahid Karim Wagih Seif Street",
     "oneway": true
@@ -2568,89 +1956,332 @@
     "id": 294,
     "from": 158,
     "to": 156,
-    "weight": 14.81,
+    "weight": 14.85,
     "time": 1.48,
     "name": "Abd Al Hamid Al Kateb Street",
     "oneway": true
   },
   {
-    "id": 248,
-    "from": 145,
-    "to": 100,
-    "weight": 179.5,
-    "time": 17.95,
+    "id": 231,
+    "from": 159,
+    "to": 166,
+    "weight": 24.29,
+    "time": 2.43,
     "name": "Al Shahid Karim Wagih Seif Street",
     "oneway": true
   },
   {
-    "id": 250,
-    "from": 84,
-    "to": 75,
-    "weight": 42.6,
-    "time": 4.26,
+    "id": 297,
+    "from": 159,
+    "to": 161,
+    "weight": 14.58,
+    "time": 1.46,
+    "name": "Abd Al Hamid Al Kateb Street",
+    "oneway": true
+  },
+  {
+    "id": 118,
+    "from": 160,
+    "to": 169,
+    "weight": 54.92,
+    "time": 5.49,
+    "name": "Al Nobari Street",
+    "oneway": true
+  },
+  {
+    "id": 236,
+    "from": 160,
+    "to": 171,
+    "weight": 38.25,
+    "time": 3.83,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 48,
+    "from": 161,
+    "to": 174,
+    "weight": 80.35,
+    "time": 8.04,
+    "name": "Abd Al Hamid Al Kateb Street",
+    "oneway": true
+  },
+  {
+    "id": 293,
+    "from": 161,
+    "to": 158,
+    "weight": 11.23,
+    "time": 1.12,
     "name": "Al Shahid Karim Wagih Seif Street",
     "oneway": true
   },
   {
-    "id": 252,
-    "from": 69,
-    "to": 34,
-    "weight": 186.73,
-    "time": 18.67,
+    "id": 161,
+    "from": 162,
+    "to": 153,
+    "weight": 67.95,
+    "time": 6.79,
+    "name": "Al Shahid Ahmed Metwali Street",
+    "oneway": true
+  },
+  {
+    "id": 264,
+    "from": 162,
+    "to": 170,
+    "weight": 26.97,
+    "time": 2.7,
+    "name": "Al Hassn Ibn Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 211,
+    "from": 164,
+    "to": 145,
+    "weight": 42.55,
+    "time": 4.25,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 295,
+    "from": 164,
+    "to": 158,
+    "weight": 26.25,
+    "time": 2.62,
+    "name": "Abd Al Hamid Al Kateb Street",
+    "oneway": true
+  },
+  {
+    "id": 110,
+    "from": 165,
+    "to": 142,
+    "weight": 133.99,
+    "time": 13.4,
+    "name": "Al Nobari Street",
+    "oneway": true
+  },
+  {
+    "id": 201,
+    "from": 165,
+    "to": 169,
+    "weight": 9.95,
+    "time": 0.99,
+    "name": "Al Shahid Nabil Shokry Street",
+    "oneway": true
+  },
+  {
+    "id": 232,
+    "from": 166,
+    "to": 175,
+    "weight": 30.14,
+    "time": 3.01,
     "name": "Al Shahid Karim Wagih Seif Street",
     "oneway": true
   },
   {
-    "id": 253,
-    "from": 6,
-    "to": 10,
-    "weight": 31.64,
-    "time": 3.16,
-    "name": "Al Hassn Ibn Ali Street",
+    "id": 280,
+    "from": 167,
+    "to": 164,
+    "weight": 24.04,
+    "time": 2.4,
+    "name": "Abd Al Hamid Al Kateb Street",
     "oneway": true
   },
   {
-    "id": 255,
-    "from": 12,
-    "to": 25,
-    "weight": 131.55,
-    "time": 13.16,
-    "name": "Al Hassn Ibn Ali Street",
+    "id": 109,
+    "from": 168,
+    "to": 165,
+    "weight": 9.59,
+    "time": 0.96,
+    "name": "Al Nobari Street",
     "oneway": true
   },
   {
-    "id": 256,
-    "from": 25,
-    "to": 27,
-    "weight": 8.73,
-    "time": 0.87,
-    "name": "Al Hassn Ibn Ali Street",
+    "id": 119,
+    "from": 169,
+    "to": 172,
+    "weight": 9.11,
+    "time": 0.91,
+    "name": "Al Nobari Street",
     "oneway": true
   },
   {
-    "id": 260,
-    "from": 52,
-    "to": 58,
-    "weight": 36.22,
-    "time": 3.62,
-    "name": "Al Hassn Ibn Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 262,
-    "from": 71,
-    "to": 130,
-    "weight": 235.52,
-    "time": 23.55,
-    "name": "Al Hassn Ibn Ali Street",
+    "id": 202,
+    "from": 169,
+    "to": 192,
+    "weight": 138.48,
+    "time": 13.85,
+    "name": "Al Shahid Nabil Shokry Street",
     "oneway": true
   },
   {
     "id": 265,
     "from": 170,
     "to": 177,
-    "weight": 44.85,
+    "weight": 44.94,
     "time": 4.49,
+    "name": "Al Hassn Ibn Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 120,
+    "from": 172,
+    "to": 180,
+    "weight": 80.31,
+    "time": 8.03,
+    "name": "Al Nobari Street",
+    "oneway": true
+  },
+  {
+    "id": 221,
+    "from": 172,
+    "to": 168,
+    "weight": 10.68,
+    "time": 1.07,
+    "name": "Al Shahid Nabil Shokry Street",
+    "oneway": true
+  },
+  {
+    "id": 170,
+    "from": 173,
+    "to": 151,
+    "weight": 77.41,
+    "time": 7.74,
+    "name": "Ibn Al Magdy Street",
+    "oneway": true
+  },
+  {
+    "id": 279,
+    "from": 173,
+    "to": 167,
+    "weight": 48.47,
+    "time": 4.85,
+    "name": "Abd Al Hamid Al Kateb Street",
+    "oneway": true
+  },
+  {
+    "id": 49,
+    "from": 174,
+    "to": 185,
+    "weight": 148.09,
+    "time": 14.81,
+    "name": "Abd Al Hamid Al Kateb Street",
+    "oneway": true
+  },
+  {
+    "id": 108,
+    "from": 175,
+    "to": 168,
+    "weight": 78.97,
+    "time": 7.9,
+    "name": "Al Nobari Street",
+    "oneway": true
+  },
+  {
+    "id": 233,
+    "from": 175,
+    "to": 180,
+    "weight": 41.79,
+    "time": 4.18,
+    "name": "Al Shahid Karim Wagih Seif Street",
+    "oneway": true
+  },
+  {
+    "id": 0,
+    "from": 176,
+    "to": 181,
+    "weight": 53.96,
+    "time": 5.4,
+    "name": "Street 35",
+    "oneway": true
+  },
+  {
+    "id": 1,
+    "from": 176,
+    "to": 186,
+    "weight": 163.83,
+    "time": 16.38,
+    "name": "Street 35",
+    "oneway": true
+  },
+  {
+    "id": 7,
+    "from": 176,
+    "to": 191,
+    "weight": 104.06,
+    "time": 10.41,
+    "name": "Al Shahid Moustafa Zaid Street",
+    "oneway": true
+  },
+  {
+    "id": 68,
+    "from": 177,
+    "to": 141,
+    "weight": 240.77,
+    "time": 24.08,
+    "name": "Al Shahid Abd Al Mohsen Omairh Street",
+    "oneway": true
+  },
+  {
+    "id": 266,
+    "from": 177,
+    "to": 184,
+    "weight": 41.12,
+    "time": 4.11,
+    "name": "Al Hassn Ibn Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 212,
+    "from": 178,
+    "to": 174,
+    "weight": 117.14,
+    "time": 11.71,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 292,
+    "from": 178,
+    "to": 161,
+    "weight": 77.34,
+    "time": 7.73,
+    "name": "Al Shahid Karim Wagih Seif Street",
+    "oneway": true
+  },
+  {
+    "id": 234,
+    "from": 180,
+    "to": 221,
+    "weight": 225.92,
+    "time": 22.59,
+    "name": "Al Shahid Karim Wagih Seif Street",
+    "oneway": true
+  },
+  {
+    "id": 302,
+    "from": 182,
+    "to": 143,
+    "weight": 137.45,
+    "time": 13.74,
+    "name": "Al Hassn Ibn Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 27,
+    "from": 183,
+    "to": 189,
+    "weight": 79.43,
+    "time": 7.94,
+    "name": "Al Shahid Abd Al Mohsen Omairh Street",
+    "oneway": true
+  },
+  {
+    "id": 301,
+    "from": 183,
+    "to": 182,
+    "weight": 13.59,
+    "time": 1.36,
     "name": "Al Hassn Ibn Ali Street",
     "oneway": true
   },
@@ -2658,16 +2289,133 @@
     "id": 267,
     "from": 184,
     "to": 193,
-    "weight": 51.99,
-    "time": 5.2,
+    "weight": 52.1,
+    "time": 5.21,
     "name": "Al Hassn Ibn Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 50,
+    "from": 185,
+    "to": 188,
+    "weight": 27.57,
+    "time": 2.76,
+    "name": "Abd Al Hamid Al Kateb Street",
+    "oneway": true
+  },
+  {
+    "id": 309,
+    "from": 185,
+    "to": 201,
+    "weight": 51.05,
+    "time": 5.1,
+    "name": "Al Shahid Mohamed Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 2,
+    "from": 186,
+    "to": 189,
+    "weight": 16.44,
+    "time": 1.64,
+    "name": "Street 35",
+    "oneway": true
+  },
+  {
+    "id": 26,
+    "from": 186,
+    "to": 182,
+    "weight": 78.04,
+    "time": 7.8,
+    "name": "Al Shahid Abd Al Mohsen Omairh Street",
+    "oneway": true
+  },
+  {
+    "id": 235,
+    "from": 187,
+    "to": 192,
+    "weight": 27.65,
+    "time": 2.76,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 51,
+    "from": 188,
+    "to": 194,
+    "weight": 44.87,
+    "time": 4.49,
+    "name": "Abd Al Hamid Al Kateb Street",
+    "oneway": true
+  },
+  {
+    "id": 3,
+    "from": 189,
+    "to": 217,
+    "weight": 117.46,
+    "time": 11.75,
+    "name": "Street 35",
+    "oneway": true
+  },
+  {
+    "id": 25,
+    "from": 189,
+    "to": 205,
+    "weight": 68.24,
+    "time": 6.82,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 275,
+    "from": 190,
+    "to": 194,
+    "weight": 13.1,
+    "time": 1.31,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 278,
+    "from": 190,
+    "to": 173,
+    "weight": 202.02,
+    "time": 20.2,
+    "name": "Abd Al Hamid Al Kateb Street",
+    "oneway": true
+  },
+  {
+    "id": 6,
+    "from": 191,
+    "to": 205,
+    "weight": 33.51,
+    "time": 3.35,
+    "name": "Al Shahid Moustafa Zaid Street",
+    "oneway": true
+  },
+  {
+    "id": 24,
+    "from": 191,
+    "to": 186,
+    "weight": 69.44,
+    "time": 6.94,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 203,
+    "from": 192,
+    "to": 199,
+    "weight": 15.05,
+    "time": 1.51,
+    "name": "Al Shahid Nabil Shokry Street",
     "oneway": true
   },
   {
     "id": 268,
     "from": 193,
     "to": 200,
-    "weight": 13.18,
+    "weight": 13.21,
     "time": 1.32,
     "name": "Al Hassn Ibn Ali Street",
     "oneway": true
@@ -2676,25 +2424,43 @@
     "id": 277,
     "from": 193,
     "to": 190,
-    "weight": 17.47,
+    "weight": 17.52,
     "time": 1.75,
     "name": "Abd Al Hamid Al Kateb Street",
     "oneway": true
   },
   {
-    "id": 278,
-    "from": 190,
-    "to": 173,
-    "weight": 201.47,
-    "time": 20.15,
+    "id": 52,
+    "from": 194,
+    "to": 200,
+    "weight": 17.56,
+    "time": 1.76,
     "name": "Abd Al Hamid Al Kateb Street",
+    "oneway": true
+  },
+  {
+    "id": 105,
+    "from": 195,
+    "to": 223,
+    "weight": 198.95,
+    "time": 19.89,
+    "name": "Abou Sahl Al Kohai Street",
+    "oneway": true
+  },
+  {
+    "id": 289,
+    "from": 195,
+    "to": 197,
+    "weight": 8.31,
+    "time": 0.83,
+    "name": "Unnamed Street",
     "oneway": true
   },
   {
     "id": 276,
     "from": 196,
     "to": 193,
-    "weight": 9.96,
+    "weight": 9.98,
     "time": 1.0,
     "name": "Abd Al Hamid Al Kateb Street",
     "oneway": true
@@ -2703,44 +2469,80 @@
     "id": 300,
     "from": 196,
     "to": 183,
-    "weight": 68.77,
-    "time": 6.88,
+    "weight": 68.91,
+    "time": 6.89,
     "name": "Al Hassn Ibn Ali Street",
     "oneway": true
   },
   {
-    "id": 280,
-    "from": 167,
-    "to": 164,
-    "weight": 23.98,
-    "time": 2.4,
-    "name": "Abd Al Hamid Al Kateb Street",
+    "id": 100,
+    "from": 197,
+    "to": 198,
+    "weight": 126.08,
+    "time": 12.61,
+    "name": "Abou Sahl Al Kohai Street",
     "oneway": true
   },
   {
-    "id": 288,
-    "from": 208,
-    "to": 214,
-    "weight": 25.95,
-    "time": 2.59,
+    "id": 101,
+    "from": 198,
+    "to": 208,
+    "weight": 48.2,
+    "time": 4.82,
+    "name": "Abou Sahl Al Kohai Street",
+    "oneway": true
+  },
+  {
+    "id": 281,
+    "from": 198,
+    "to": 216,
+    "weight": 80.76,
+    "time": 8.08,
     "name": "Unnamed Street",
     "oneway": true
   },
   {
-    "id": 306,
-    "from": 208,
-    "to": 210,
-    "weight": 16.74,
-    "time": 1.67,
-    "name": "Abou Sahl Al Kohai Street",
+    "id": 124,
+    "from": 199,
+    "to": 126,
+    "weight": 522.27,
+    "time": 52.23,
+    "name": "Sibawayh Elmasry Street",
+    "oneway": true
+  },
+  {
+    "id": 204,
+    "from": 199,
+    "to": 206,
+    "weight": 22.64,
+    "time": 2.26,
+    "name": "Al Shahid Nabil Shokry Street",
+    "oneway": true
+  },
+  {
+    "id": 53,
+    "from": 200,
+    "to": 202,
+    "weight": 10.19,
+    "time": 1.02,
+    "name": "Abd Al Hamid Al Kateb Street",
+    "oneway": true
+  },
+  {
+    "id": 269,
+    "from": 200,
+    "to": 227,
+    "weight": 330.68,
+    "time": 33.07,
+    "name": "Al Hassn Ibn Ali Street",
     "oneway": true
   },
   {
     "id": 290,
     "from": 201,
     "to": 204,
-    "weight": 27.29,
-    "time": 2.73,
+    "weight": 27.37,
+    "time": 2.74,
     "name": "Unnamed Street",
     "oneway": true
   },
@@ -2748,316 +2550,460 @@
     "id": 308,
     "from": 201,
     "to": 207,
-    "weight": 21.48,
+    "weight": 21.53,
     "time": 2.15,
     "name": "Al Shahid Mohamed Ali Street",
-    "oneway": true
-  },
-  {
-    "id": 291,
-    "from": 222,
-    "to": 178,
-    "weight": 243.21,
-    "time": 24.32,
-    "name": "Al Shahid Karim Wagih Seif Street",
-    "oneway": true
-  },
-  {
-    "id": 298,
-    "from": 228,
-    "to": 202,
-    "weight": 330.67,
-    "time": 33.07,
-    "name": "Al Hassn Ibn Ali Street",
     "oneway": true
   },
   {
     "id": 299,
     "from": 202,
     "to": 196,
-    "weight": 13.24,
-    "time": 1.32,
+    "weight": 13.27,
+    "time": 1.33,
     "name": "Al Hassn Ibn Ali Street",
     "oneway": true
   },
   {
-    "id": 302,
-    "from": 182,
-    "to": 143,
-    "weight": 137.16,
-    "time": 13.72,
+    "id": 99,
+    "from": 203,
+    "to": 197,
+    "weight": 15.17,
+    "time": 1.52,
+    "name": "Abou Sahl Al Kohai Street",
+    "oneway": true
+  },
+  {
+    "id": 104,
+    "from": 204,
+    "to": 195,
+    "weight": 187.96,
+    "time": 18.8,
+    "name": "Abou Sahl Al Kohai Street",
+    "oneway": true
+  },
+  {
+    "id": 5,
+    "from": 205,
+    "to": 217,
+    "weight": 167.91,
+    "time": 16.79,
+    "name": "Al Shahid Moustafa Zaid Street",
+    "oneway": true
+  },
+  {
+    "id": 205,
+    "from": 206,
+    "to": 215,
+    "weight": 76.43,
+    "time": 7.64,
+    "name": "Al Shahid Nabil Shokry Street",
+    "oneway": true
+  },
+  {
+    "id": 103,
+    "from": 207,
+    "to": 204,
+    "weight": 16.84,
+    "time": 1.68,
+    "name": "Abou Sahl Al Kohai Street",
+    "oneway": true
+  },
+  {
+    "id": 307,
+    "from": 207,
+    "to": 210,
+    "weight": 10.52,
+    "time": 1.05,
+    "name": "Al Shahid Mohamed Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 288,
+    "from": 208,
+    "to": 214,
+    "weight": 25.99,
+    "time": 2.6,
+    "name": "Unnamed Street",
+    "oneway": true
+  },
+  {
+    "id": 306,
+    "from": 208,
+    "to": 210,
+    "weight": 16.79,
+    "time": 1.68,
+    "name": "Abou Sahl Al Kohai Street",
+    "oneway": true
+  },
+  {
+    "id": 96,
+    "from": 209,
+    "to": 188,
+    "weight": 71.82,
+    "time": 7.18,
+    "name": "Al Shahid Mohamed Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 102,
+    "from": 209,
+    "to": 207,
+    "weight": 8.6,
+    "time": 0.86,
+    "name": "Abou Sahl Al Kohai Street",
+    "oneway": true
+  },
+  {
+    "id": 177,
+    "from": 210,
+    "to": 214,
+    "weight": 19.82,
+    "time": 1.98,
+    "name": "Al Shahid Mohamed Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 305,
+    "from": 210,
+    "to": 212,
+    "weight": 8.43,
+    "time": 0.84,
+    "name": "Abou Sahl Al Kohai Street",
+    "oneway": true
+  },
+  {
+    "id": 98,
+    "from": 211,
+    "to": 203,
+    "weight": 28.14,
+    "time": 2.81,
+    "name": "Abou Sahl Al Kohai Street",
+    "oneway": true
+  },
+  {
+    "id": 282,
+    "from": 211,
+    "to": 213,
+    "weight": 29.3,
+    "time": 2.93,
+    "name": "Al Shahid Abd Al Rahman Zariaa Street",
+    "oneway": true
+  },
+  {
+    "id": 95,
+    "from": 212,
+    "to": 209,
+    "weight": 10.46,
+    "time": 1.05,
+    "name": "Al Shahid Mohamed Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 107,
+    "from": 213,
+    "to": 216,
+    "weight": 66.58,
+    "time": 6.66,
+    "name": "Al Shahid Abd Al Rahman Zariaa Street",
+    "oneway": true
+  },
+  {
+    "id": 283,
+    "from": 213,
+    "to": 203,
+    "weight": 32.55,
+    "time": 3.25,
+    "name": "Al Shahid Abd Al Rahman Zariaa Street",
+    "oneway": true
+  },
+  {
+    "id": 178,
+    "from": 214,
+    "to": 224,
+    "weight": 143.07,
+    "time": 14.31,
+    "name": "Al Shahid Mohamed Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 106,
+    "from": 216,
+    "to": 218,
+    "weight": 38.76,
+    "time": 3.88,
+    "name": "Al Shahid Abd Al Rahman Zariaa Street",
+    "oneway": true
+  },
+  {
+    "id": 4,
+    "from": 217,
+    "to": 220,
+    "weight": 39.64,
+    "time": 3.96,
+    "name": "Street 35",
+    "oneway": true
+  },
+  {
+    "id": 220,
+    "from": 219,
+    "to": 172,
+    "weight": 252.92,
+    "time": 25.29,
+    "name": "Al Shahid Nabil Shokry Street",
+    "oneway": true
+  },
+  {
+    "id": 291,
+    "from": 222,
+    "to": 178,
+    "weight": 243.71,
+    "time": 24.37,
+    "name": "Al Shahid Karim Wagih Seif Street",
+    "oneway": true
+  },
+  {
+    "id": 97,
+    "from": 225,
+    "to": 211,
+    "weight": 157.07,
+    "time": 15.71,
+    "name": "Abou Sahl Al Kohai Street",
+    "oneway": true
+  },
+  {
+    "id": 94,
+    "from": 226,
+    "to": 212,
+    "weight": 161.29,
+    "time": 16.13,
+    "name": "Al Shahid Mohamed Ali Street",
+    "oneway": true
+  },
+  {
+    "id": 298,
+    "from": 228,
+    "to": 202,
+    "weight": 331.34,
+    "time": 33.13,
     "name": "Al Hassn Ibn Ali Street",
     "oneway": true
   },
   {
     "id": 310,
-    "from": 228,
-    "to": 227,
-    "weight": 42.09,
-    "time": 4.21,
-    "name": "OneWay Connector 228->227",
-    "oneway": true,
-    "generated": true
+    "from": 0,
+    "to": 1,
+    "weight": 27.81,
+    "time": 2.78,
+    "oneway": true
   },
   {
     "id": 311,
-    "from": 227,
-    "to": 228,
-    "weight": 42.09,
-    "time": 4.21,
-    "name": "OneWay Connector 227->228",
-    "oneway": true,
-    "generated": true
+    "from": 74,
+    "to": 76,
+    "weight": 8.0,
+    "time": 0.8,
+    "oneway": true
   },
   {
     "id": 312,
-    "from": 226,
-    "to": 224,
-    "weight": 31.56,
-    "time": 3.16,
-    "name": "OneWay Connector 226->224",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 313,
-    "from": 224,
-    "to": 226,
-    "weight": 31.56,
-    "time": 3.16,
-    "name": "OneWay Connector 224->226",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 314,
-    "from": 225,
-    "to": 223,
-    "weight": 38.2,
-    "time": 3.82,
-    "name": "OneWay Connector 225->223",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 315,
-    "from": 223,
-    "to": 225,
-    "weight": 38.2,
-    "time": 3.82,
-    "name": "OneWay Connector 223->225",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 316,
-    "from": 222,
-    "to": 221,
-    "weight": 15.09,
-    "time": 1.51,
-    "name": "OneWay Connector 222->221",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 317,
-    "from": 221,
-    "to": 222,
-    "weight": 15.09,
-    "time": 1.51,
-    "name": "OneWay Connector 221->222",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 318,
-    "from": 219,
-    "to": 221,
-    "weight": 48.09,
-    "time": 4.81,
-    "name": "OneWay Connector 219->221",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 319,
-    "from": 221,
-    "to": 219,
-    "weight": 48.09,
-    "time": 4.81,
-    "name": "OneWay Connector 221->219",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 320,
-    "from": 218,
-    "to": 216,
-    "weight": 38.81,
-    "time": 3.88,
-    "name": "OneWay Connector 218->216",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 321,
-    "from": 216,
-    "to": 218,
-    "weight": 38.81,
-    "time": 3.88,
-    "name": "OneWay Connector 216->218",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 322,
-    "from": 181,
-    "to": 176,
-    "weight": 54.04,
-    "time": 5.4,
-    "name": "OneWay Connector 181->176",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 323,
-    "from": 176,
-    "to": 181,
-    "weight": 54.04,
-    "time": 5.4,
-    "name": "OneWay Connector 176->181",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 324,
-    "from": 179,
-    "to": 157,
-    "weight": 85.05,
-    "time": 8.5,
-    "name": "OneWay Connector 179->157",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 325,
-    "from": 157,
-    "to": 179,
-    "weight": 85.05,
-    "time": 8.5,
-    "name": "OneWay Connector 157->179",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 326,
-    "from": 181,
-    "to": 163,
-    "weight": 78.74,
-    "time": 7.87,
-    "name": "OneWay Connector 181->163",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 327,
-    "from": 163,
-    "to": 181,
-    "weight": 78.74,
-    "time": 7.87,
-    "name": "OneWay Connector 163->181",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 328,
-    "from": 135,
-    "to": 126,
-    "weight": 24.72,
-    "time": 2.47,
-    "name": "OneWay Connector 135->126",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 329,
-    "from": 126,
-    "to": 135,
-    "weight": 24.72,
-    "time": 2.47,
-    "name": "OneWay Connector 126->135",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 330,
-    "from": 124,
-    "to": 119,
-    "weight": 18.31,
-    "time": 1.83,
-    "name": "OneWay Connector 124->119",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 331,
-    "from": 119,
-    "to": 124,
-    "weight": 18.31,
-    "time": 1.83,
-    "name": "OneWay Connector 119->124",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 332,
-    "from": 95,
-    "to": 88,
-    "weight": 9.25,
-    "time": 0.93,
-    "name": "OneWay Connector 95->88",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 333,
     "from": 88,
     "to": 95,
     "weight": 9.25,
     "time": 0.93,
-    "name": "OneWay Connector 88->95",
-    "oneway": true,
-    "generated": true
+    "oneway": true
   },
   {
-    "id": 334,
-    "from": 91,
-    "to": 85,
-    "weight": 13.82,
-    "time": 1.38,
-    "name": "OneWay Connector 91->85",
-    "oneway": true,
-    "generated": true
+    "id": 313,
+    "from": 33,
+    "to": 35,
+    "weight": 12.84,
+    "time": 1.28,
+    "oneway": true
   },
   {
-    "id": 335,
+    "id": 314,
+    "from": 9,
+    "to": 6,
+    "weight": 13.21,
+    "time": 1.32,
+    "oneway": true
+  },
+  {
+    "id": 315,
     "from": 85,
     "to": 91,
     "weight": 13.82,
     "time": 1.38,
-    "name": "OneWay Connector 85->91",
-    "oneway": true,
-    "generated": true
+    "oneway": true
+  },
+  {
+    "id": 316,
+    "from": 221,
+    "to": 222,
+    "weight": 15.09,
+    "time": 1.51,
+    "oneway": true
+  },
+  {
+    "id": 317,
+    "from": 197,
+    "to": 203,
+    "weight": 15.18,
+    "time": 1.52,
+    "oneway": true
+  },
+  {
+    "id": 318,
+    "from": 98,
+    "to": 105,
+    "weight": 15.21,
+    "time": 1.52,
+    "oneway": true
+  },
+  {
+    "id": 319,
+    "from": 105,
+    "to": 104,
+    "weight": 5.79,
+    "time": 0.58,
+    "oneway": true
+  },
+  {
+    "id": 320,
+    "from": 189,
+    "to": 186,
+    "weight": 16.47,
+    "time": 1.65,
+    "oneway": true
+  },
+  {
+    "id": 321,
+    "from": 7,
+    "to": 11,
+    "weight": 17.63,
+    "time": 1.76,
+    "oneway": true
+  },
+  {
+    "id": 322,
+    "from": 119,
+    "to": 124,
+    "weight": 18.31,
+    "time": 1.83,
+    "oneway": true
+  },
+  {
+    "id": 323,
+    "from": 126,
+    "to": 135,
+    "weight": 24.72,
+    "time": 2.47,
+    "oneway": true
+  },
+  {
+    "id": 324,
+    "from": 9,
+    "to": 3,
+    "weight": 24.96,
+    "time": 2.5,
+    "oneway": true
+  },
+  {
+    "id": 325,
+    "from": 192,
+    "to": 187,
+    "weight": 27.68,
+    "time": 2.77,
+    "oneway": true
+  },
+  {
+    "id": 326,
+    "from": 203,
+    "to": 211,
+    "weight": 28.13,
+    "time": 2.81,
+    "oneway": true
+  },
+  {
+    "id": 327,
+    "from": 66,
+    "to": 61,
+    "weight": 28.26,
+    "time": 2.83,
+    "oneway": true
+  },
+  {
+    "id": 328,
+    "from": 48,
+    "to": 42,
+    "weight": 28.5,
+    "time": 2.85,
+    "oneway": true
+  },
+  {
+    "id": 329,
+    "from": 224,
+    "to": 226,
+    "weight": 31.56,
+    "time": 3.16,
+    "oneway": true
+  },
+  {
+    "id": 330,
+    "from": 61,
+    "to": 59,
+    "weight": 31.61,
+    "time": 3.16,
+    "oneway": true
+  },
+  {
+    "id": 331,
+    "from": 205,
+    "to": 191,
+    "weight": 33.51,
+    "time": 3.35,
+    "oneway": true
+  },
+  {
+    "id": 332,
+    "from": 115,
+    "to": 112,
+    "weight": 34.26,
+    "time": 3.43,
+    "oneway": true
+  },
+  {
+    "id": 333,
+    "from": 99,
+    "to": 87,
+    "weight": 35.86,
+    "time": 3.59,
+    "oneway": true
+  },
+  {
+    "id": 334,
+    "from": 223,
+    "to": 225,
+    "weight": 38.2,
+    "time": 3.82,
+    "oneway": true
+  },
+  {
+    "id": 335,
+    "from": 15,
+    "to": 28,
+    "weight": 41.95,
+    "time": 4.2,
+    "oneway": true
   },
   {
     "id": 336,
-    "from": 73,
-    "to": 65,
-    "weight": 42.58,
-    "time": 4.26,
-    "name": "OneWay Connector 73->65",
-    "oneway": true,
-    "generated": true
+    "from": 227,
+    "to": 228,
+    "weight": 42.09,
+    "time": 4.21,
+    "oneway": true
   },
   {
     "id": 337,
@@ -3065,388 +3011,142 @@
     "to": 73,
     "weight": 42.58,
     "time": 4.26,
-    "name": "OneWay Connector 65->73",
-    "oneway": true,
-    "generated": true
+    "oneway": true
   },
   {
     "id": 338,
-    "from": 35,
-    "to": 33,
-    "weight": 12.84,
-    "time": 1.28,
-    "name": "OneWay Connector 35->33",
-    "oneway": true,
-    "generated": true
+    "from": 221,
+    "to": 219,
+    "weight": 48.09,
+    "time": 4.81,
+    "oneway": true
   },
   {
     "id": 339,
-    "from": 33,
-    "to": 35,
-    "weight": 12.84,
-    "time": 1.28,
-    "name": "OneWay Connector 33->35",
-    "oneway": true,
-    "generated": true
+    "from": 163,
+    "to": 181,
+    "weight": 78.74,
+    "time": 7.87,
+    "oneway": true
   },
   {
     "id": 340,
-    "from": 28,
-    "to": 15,
-    "weight": 41.95,
-    "time": 4.2,
-    "name": "OneWay Connector 28->15",
-    "oneway": true,
-    "generated": true
+    "from": 181,
+    "to": 176,
+    "weight": 54.04,
+    "time": 5.4,
+    "oneway": true
   },
   {
     "id": 341,
-    "from": 15,
-    "to": 28,
-    "weight": 41.95,
-    "time": 4.2,
-    "name": "OneWay Connector 15->28",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 342,
-    "from": 11,
-    "to": 7,
-    "weight": 17.63,
-    "time": 1.76,
-    "name": "OneWay Connector 11->7",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 343,
-    "from": 7,
-    "to": 11,
-    "weight": 17.63,
-    "time": 1.76,
-    "name": "OneWay Connector 7->11",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 344,
-    "from": 6,
-    "to": 9,
-    "weight": 13.21,
-    "time": 1.32,
-    "name": "OneWay Connector 6->9",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 345,
-    "from": 9,
-    "to": 6,
-    "weight": 13.21,
-    "time": 1.32,
-    "name": "OneWay Connector 9->6",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 346,
-    "from": 5,
-    "to": 7,
-    "weight": 149.52,
-    "time": 14.95,
-    "name": "OneWay Connector 5->7",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 347,
-    "from": 7,
-    "to": 5,
-    "weight": 149.52,
-    "time": 14.95,
-    "name": "OneWay Connector 7->5",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 348,
-    "from": 3,
-    "to": 9,
-    "weight": 24.96,
-    "time": 2.5,
-    "name": "OneWay Connector 3->9",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 349,
-    "from": 9,
-    "to": 3,
-    "weight": 24.96,
-    "time": 2.5,
-    "name": "OneWay Connector 9->3",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 350,
-    "from": 1,
-    "to": 0,
-    "weight": 27.81,
-    "time": 2.78,
-    "name": "OneWay Connector 1->0",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 351,
-    "from": 0,
-    "to": 1,
-    "weight": 27.81,
-    "time": 2.78,
-    "name": "OneWay Connector 0->1",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 352,
-    "from": 6,
-    "to": 2,
-    "weight": 24.33,
-    "time": 2.43,
-    "name": "OneWay Connector 6->2",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 353,
-    "from": 2,
-    "to": 6,
-    "weight": 24.33,
-    "time": 2.43,
-    "name": "OneWay Connector 2->6",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 354,
-    "from": 99,
-    "to": 87,
-    "weight": 35.86,
-    "time": 3.59,
-    "name": "OneWay Connector 99->87",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 355,
-    "from": 87,
-    "to": 99,
-    "weight": 35.86,
-    "time": 3.59,
-    "name": "OneWay Connector 87->99",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 356,
-    "from": 160,
-    "to": 171,
-    "weight": 38.28,
-    "time": 3.83,
-    "name": "OneWay Connector 160->171",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 357,
-    "from": 171,
-    "to": 160,
-    "weight": 38.28,
-    "time": 3.83,
-    "name": "OneWay Connector 171->160",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 358,
-    "from": 217,
-    "to": 220,
-    "weight": 39.62,
-    "time": 3.96,
-    "name": "OneWay Connector 217->220",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 359,
-    "from": 220,
-    "to": 217,
-    "weight": 39.62,
-    "time": 3.96,
-    "name": "OneWay Connector 220->217",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 360,
-    "from": 219,
-    "to": 215,
-    "weight": 56.89,
-    "time": 5.69,
-    "name": "OneWay Connector 219->215",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 361,
-    "from": 215,
-    "to": 219,
-    "weight": 56.89,
-    "time": 5.69,
-    "name": "OneWay Connector 215->219",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 362,
-    "from": 192,
-    "to": 187,
-    "weight": 27.68,
-    "time": 2.77,
-    "name": "OneWay Connector 192->187",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 363,
-    "from": 187,
-    "to": 192,
-    "weight": 27.68,
-    "time": 2.77,
-    "name": "OneWay Connector 187->192",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 364,
-    "from": 133,
-    "to": 115,
-    "weight": 66.4,
-    "time": 6.64,
-    "name": "OneWay Connector 133->115",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 365,
-    "from": 115,
-    "to": 133,
-    "weight": 66.4,
-    "time": 6.64,
-    "name": "OneWay Connector 115->133",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 366,
-    "from": 115,
-    "to": 112,
-    "weight": 34.26,
-    "time": 3.43,
-    "name": "OneWay Connector 115->112",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 367,
-    "from": 112,
-    "to": 115,
-    "weight": 34.26,
-    "time": 3.43,
-    "name": "OneWay Connector 112->115",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 368,
     "from": 94,
     "to": 83,
     "weight": 82.47,
     "time": 8.25,
-    "name": "OneWay Connector 94->83",
-    "oneway": true,
-    "generated": true
+    "oneway": true
   },
   {
-    "id": 369,
-    "from": 83,
-    "to": 94,
-    "weight": 82.47,
-    "time": 8.25,
-    "name": "OneWay Connector 83->94",
-    "oneway": true,
-    "generated": true
+    "id": 342,
+    "from": 64,
+    "to": 53,
+    "weight": 82.6,
+    "time": 8.26,
+    "oneway": true
   },
   {
-    "id": 370,
-    "from": 29,
-    "to": 42,
-    "weight": 93.97,
-    "time": 9.4,
-    "name": "OneWay Connector 29->42",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 371,
-    "from": 42,
-    "to": 29,
-    "weight": 93.97,
-    "time": 9.4,
-    "name": "OneWay Connector 42->29",
-    "oneway": true,
-    "generated": true
-  },
-  {
-    "id": 372,
+    "id": 343,
     "from": 28,
     "to": 39,
     "weight": 97.44,
     "time": 9.74,
-    "name": "OneWay Connector 28->39",
-    "oneway": true,
-    "generated": true
+    "oneway": true
   },
   {
-    "id": 373,
-    "from": 39,
-    "to": 28,
-    "weight": 97.44,
-    "time": 9.74,
-    "name": "OneWay Connector 39->28",
-    "oneway": true,
-    "generated": true
+    "id": 344,
+    "from": 7,
+    "to": 5,
+    "weight": 149.52,
+    "time": 14.95,
+    "oneway": true
   },
   {
-    "id": 374,
-    "from": 163,
-    "to": 127,
-    "weight": 132.81,
-    "time": 13.28,
-    "name": "OneWay Connector 163->127",
-    "oneway": true,
-    "generated": true
+    "id": 345,
+    "from": 2,
+    "to": 6,
+    "weight": 24.33,
+    "time": 2.43,
+    "oneway": true
   },
   {
-    "id": 375,
+    "id": 346,
+    "from": 171,
+    "to": 160,
+    "weight": 38.28,
+    "time": 3.83,
+    "oneway": true
+  },
+  {
+    "id": 347,
+    "from": 215,
+    "to": 219,
+    "weight": 56.89,
+    "time": 5.69,
+    "oneway": true
+  },
+  {
+    "id": 348,
+    "from": 218,
+    "to": 214,
+    "weight": 63.41,
+    "time": 6.34,
+    "oneway": true
+  },
+  {
+    "id": 349,
+    "from": 83,
+    "to": 94,
+    "weight": 82.47,
+    "time": 8.25,
+    "oneway": true
+  },
+  {
+    "id": 350,
+    "from": 217,
+    "to": 202,
+    "weight": 83.85,
+    "time": 8.38,
+    "oneway": true
+  },
+  {
+    "id": 351,
+    "from": 220,
+    "to": 217,
+    "weight": 39.62,
+    "time": 3.96,
+    "oneway": true
+  },
+  {
+    "id": 352,
+    "from": 179,
+    "to": 157,
+    "weight": 85.05,
+    "time": 8.5,
+    "oneway": true
+  },
+  {
+    "id": 353,
+    "from": 42,
+    "to": 29,
+    "weight": 93.97,
+    "time": 9.4,
+    "oneway": true
+  },
+  {
+    "id": 354,
     "from": 127,
     "to": 163,
     "weight": 132.81,
     "time": 13.28,
-    "name": "OneWay Connector 127->163",
-    "oneway": true,
-    "generated": true
+    "oneway": true
   }
 ]
