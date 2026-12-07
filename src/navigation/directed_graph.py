@@ -68,6 +68,3 @@ if __name__ == "__main__":
         "data/processed/existing_roads.json",
         "data/processed/landmarks.json",
     )
-    print("Vertices:", g.V)
-    print("Edges:", g.E)
-    print("Landmarks:", len(g.landmarks))
