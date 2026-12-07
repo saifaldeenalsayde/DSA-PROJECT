@@ -474,20 +474,20 @@
     "name": "Customer Home #43 - East Corridor North Villa 1",
     "name_ar": "منزل عميل #43 - فيلا 1 الممر الشرقي العلوي",
     "category": "home",
-    "lat": 30.00105,
-    "lon": 31.41985,
+    "lat": 30.00145,
+    "lon": 31.41965,
     "nearest_node_id": 150,
-    "snap_distance_m": 117.64
+    "snap_distance_m": 73.15
   },
   {
     "id": 49,
     "name": "Customer Home #44 - East Corridor North Villa 2",
     "name_ar": "منزل عميل #44 - فيلا 2 الممر الشرقي العلوي",
     "category": "home",
-    "lat": 30.00075,
-    "lon": 31.42065,
+    "lat": 30.00115,
+    "lon": 31.4207,
     "nearest_node_id": 119,
-    "snap_distance_m": 100.42
+    "snap_distance_m": 90.38
   },
   {
     "id": 50,

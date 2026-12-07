@@ -18,7 +18,7 @@ class Stack:
 
     def pop(self):
         if self.is_empty():
-            raise IndexError("Stack is empty")
+            raise IndexError("stack is empty")
         item = self.first.item
         self.first = self.first.next
         return item
@@ -43,7 +43,7 @@ class Queue:
 
     def dequeue(self):
         if self.is_empty():
-            raise IndexError("Queue is empty")
+            raise IndexError("queue is empty")
         item = self.first.item
         self.first = self.first.next
         if self.is_empty():
