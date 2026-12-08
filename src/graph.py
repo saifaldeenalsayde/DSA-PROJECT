@@ -159,6 +159,31 @@ def load_geojson_graph(filepath=None):
             segment_id += 1
     return id_to_coord, graph
 
+def apply_existing_roads_directions(geo_graph, roads_path=None):
+    if roads_path is None:
+        roads_path = PROJECT_ROOT / "data" / "processed" / "existing_roads.json"
+    with open(roads_path, "r", encoding="utf-8") as file:
+        roads_data = json.load(file)
+    allowed_dirs = HashTable()
+    for road in roads_data:
+        u = road["from"]
+        v = road["to"]
+        allowed_dirs.put((u, v), True)
+        if not road.get("oneway", True):
+            allowed_dirs.put((v, u), True)
+    new_graph = {node_id: [] for node_id in geo_graph}
+    seen_sids = HashTable()
+    for u, neighbors in geo_graph.items():
+        for v, distance, name, geometry, sid in neighbors:
+            if seen_sids.get(sid) is not None:
+                continue
+            seen_sids.put(sid, True)
+            if allowed_dirs.get((u, v)) is not None:
+                new_graph[u].append((v, distance, name, geometry, sid))
+            if allowed_dirs.get((v, u)) is not None:
+                new_graph[v].append((u, distance, name, list(reversed(geometry)), sid))
+    return new_graph
+
 def load_landmarks(filepath=None):
     if filepath is None:
         filepath = PROJECT_ROOT / "data" / "processed" / "landmarks.json"
@@ -325,8 +350,10 @@ def plot_graph(nodes, graph, landmarks=None):
     ax.axis("off")
     plt.tight_layout()
     plt.show()
+
 if __name__ == "__main__":
-    nodes, graph = load_geojson_graph()
+    nodes, geo_graph = load_geojson_graph()
+    graph = apply_existing_roads_directions(geo_graph)
     landmarks = load_landmarks()
     directed_edges = sum(len(neighbors) for neighbors in graph.values())
     print("Nodes:", len(nodes))
