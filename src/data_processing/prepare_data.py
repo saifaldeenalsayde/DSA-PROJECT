@@ -7,14 +7,9 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from src.graph import load_geojson_graph
 from src.core.stack_queue import Stack
 
-speed_mps = 10
-def compute_travel_time(distance_m, speed_mps=speed_mps):
-    return round(distance_m / speed_mps, 2)
-
 def haversine_m(lat1, lon1, lat2, lon2):
     r = 6371000.0
-    p1 = math.radians(lat1)
-    p2 = math.radians(lat2)
+    p1, p2 = math.radians(lat1), math.radians(lat2)
     dp = math.radians(lat2 - lat1)
     dl = math.radians(lon2 - lon1)
     a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
@@ -44,6 +39,16 @@ def dfs_reachable(adj, start):
                 stack.push(w)
     return marked
 
+def find_reverse_road(existing_roads, from_group, to_group):
+    from_set = set(from_group)
+    to_set = set(to_group)
+    best = None
+    for road in existing_roads:
+        if road["from"] in to_set and road["to"] in from_set:
+            if best is None or road["weight"] < best["weight"]:
+                best = road
+    return best
+
 def find_closest_pair(nodes, group_a, group_b):
     best_u = None
     best_v = None
@@ -60,33 +65,71 @@ def find_closest_pair(nodes, group_a, group_b):
                 best_v = v
     return best_u, best_v, best_dist
 
-def make_edge(edge_id, u, v, dist):
-    w = round(dist, 2)
+def make_edge(edge_id, u, v, weight, name=""):
     return {
         "id": edge_id,
         "from": u,
         "to": v,
-        "weight": w,
-        "time": compute_travel_time(w),
+        "weight": round(weight, 2),
+        "name": name,
         "oneway": True,
     }
 
+def is_missing_name(name):
+    if not name:
+        return True
+    return str(name).strip().lower() in ("", "unnamed street", "n/a")
+
+def fix_road_names(existing_roads):
+    node_streets = {}
+    pair_names = {}
+    for road in existing_roads:
+        name = road.get("name", "")
+        if not is_missing_name(name):
+            u, v = road["from"], road["to"]
+            pair_names[(u, v)] = name
+            node_streets.setdefault(u, set()).add(name)
+            node_streets.setdefault(v, set()).add(name)
+    local_counter = 1
+    for road in existing_roads:
+        if not is_missing_name(road.get("name")):
+            continue
+        u, v = road["from"], road["to"]
+        if (v, u) in pair_names:
+            road["name"] = pair_names[(v, u)]
+            continue
+        u_names = node_streets.get(u, set())
+        v_names = node_streets.get(v, set())
+        common = u_names & v_names
+        if common:
+            road["name"] = sorted(common)[0]
+        elif u_names:
+            road["name"] = f"{sorted(u_names)[0]} - Side St"
+        elif v_names:
+            road["name"] = f"{sorted(v_names)[0]} - Side St"
+        else:
+            road["name"] = f"Local Street {local_counter}"
+            local_counter += 1
+
 def make_all_nodes_reachable(locations, existing_roads):
     if len(locations) == 0:
-        return 0
+        return 0, 0
     nodes = {}
     node_ids = []
     for item in locations:
         nodes[item["id"]] = item
         node_ids.append(item["id"])
-    max_id = -1
-    for road in existing_roads:
-        eid = road.get("id", -1)
-        if isinstance(eid, int) and eid > max_id:
-            max_id = eid
-    next_id = max_id + 1
-    added = 0
+    next_id = len(existing_roads)
+    reversed_count = 0
+    connector_count = 0
+    adj = build_adj(node_ids, existing_roads)
     start_node = node_ids[0]
+    best_reach = 0
+    for n in node_ids:
+        count = len(dfs_reachable(adj, n))
+        if count > best_reach:
+            best_reach = count
+            start_node = n
     while True:
         adj = build_adj(node_ids, existing_roads)
         reachable = dfs_reachable(adj, start_node)
@@ -94,10 +137,17 @@ def make_all_nodes_reachable(locations, existing_roads):
         not_reached = [n for n in node_ids if not reachable.get(n, False)]
         if len(not_reached) == 0:
             break
-        u, v, dist = find_closest_pair(nodes, reached, not_reached)
-        existing_roads.append(make_edge(next_id, u, v, dist))
+        rev = find_reverse_road(existing_roads, reached, not_reached)
+        if rev is not None:
+            existing_roads.append(
+                make_edge(next_id, rev["to"], rev["from"], rev["weight"], rev["name"])
+            )
+            reversed_count += 1
+        else:
+            u, v, dist = find_closest_pair(nodes, reached, not_reached)
+            existing_roads.append(make_edge(next_id, u, v, dist))
+            connector_count += 1
         next_id += 1
-        added += 1
     while True:
         adj = build_adj(node_ids, existing_roads)
         can_return = []
@@ -109,11 +159,18 @@ def make_all_nodes_reachable(locations, existing_roads):
                 cannot_return.append(n)
         if len(cannot_return) == 0:
             break
-        u, v, dist = find_closest_pair(nodes, cannot_return, can_return)
-        existing_roads.append(make_edge(next_id, u, v, dist))
+        rev = find_reverse_road(existing_roads, cannot_return, can_return)
+        if rev is not None:
+            existing_roads.append(
+                make_edge(next_id, rev["to"], rev["from"], rev["weight"], rev["name"])
+            )
+            reversed_count += 1
+        else:
+            u, v, dist = find_closest_pair(nodes, cannot_return, can_return)
+            existing_roads.append(make_edge(next_id, u, v, dist))
+            connector_count += 1
         next_id += 1
-        added += 1
-    return added
+    return reversed_count, connector_count
 
 def export_processed_data(
     geojson_path="data/raw/tagamoa.geojson",
@@ -134,26 +191,21 @@ def export_processed_data(
         })
         valid_ids.add(node_id)
     existing_roads = []
-    seen_segments = set()
+    seen_edges = set()
     invalid_roads = 0
-    for u, neighbors in graph.items():
-        for v, distance, street_name, _geometry, sid in neighbors:
-            if u not in valid_ids or v not in valid_ids:
+    edge_id = 0
+    for u in sorted(graph.keys()):
+        for v, distance, street_name, _geometry, _sid in graph[u]:
+            if u not in valid_ids or v not in valid_ids or u == v:
                 invalid_roads += 1
                 continue
-            if sid in seen_segments:
+            if (u, v) in seen_edges:
                 continue
-            seen_segments.add(sid)
-            existing_roads.append({
-                "id": sid,
-                "from": u,
-                "to": v,
-                "weight": distance,
-                "time": compute_travel_time(distance),
-                "name": street_name,
-                "oneway": True,
-            })
-    added_edges = make_all_nodes_reachable(locations, existing_roads)
+            seen_edges.add((u, v))
+            existing_roads.append(make_edge(edge_id, u, v, distance, street_name))
+            edge_id += 1
+    reversed_count, connector_count = make_all_nodes_reachable(locations, existing_roads)
+    fix_road_names(existing_roads)
     locations_file = out_path / "locations.json"
     roads_file = out_path / "existing_roads.json"
     with open(locations_file, "w", encoding="utf-8") as f:
@@ -162,7 +214,9 @@ def export_processed_data(
         json.dump(existing_roads, f, indent=2, ensure_ascii=False)
     print(f"Saved {len(locations)} locations -> {locations_file}")
     print(f"Saved {len(existing_roads)} roads -> {roads_file}")
-    print(f"Added edges for reachability: {added_edges}")
+    print(f"Dead-end roads made two-way: {reversed_count}")
+    print(f"Island connectors added: {connector_count}")
     print(f"Invalid roads skipped: {invalid_roads}")
+
 if __name__ == "__main__":
     export_processed_data()
