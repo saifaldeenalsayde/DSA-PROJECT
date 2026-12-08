@@ -6,6 +6,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 from src.graph import load_geojson_graph
 from src.core.stack_queue import Stack
+from src.core.sorting import merge_sort
 
 def haversine_m(lat1, lon1, lat2, lon2):
     r = 6371000.0
@@ -98,15 +99,22 @@ def fix_road_names(existing_roads):
         if (v, u) in pair_names:
             road["name"] = pair_names[(v, u)]
             continue
-        u_names = node_streets.get(u, set())
-        v_names = node_streets.get(v, set())
-        common = u_names & v_names
+        u_names = list(node_streets.get(u, set()))
+        v_names = list(node_streets.get(v, set()))
+        merge_sort(u_names)
+        merge_sort(v_names)
+        common = []
+        for name_u in u_names:
+            for name_v in v_names:
+                if name_u == name_v:
+                    common.append(name_u)
+                    break
         if common:
-            road["name"] = sorted(common)[0]
+            road["name"] = common[0]
         elif u_names:
-            road["name"] = f"{sorted(u_names)[0]} - Side St"
+            road["name"] = f"{u_names[0]} - Side St"
         elif v_names:
-            road["name"] = f"{sorted(v_names)[0]} - Side St"
+            road["name"] = f"{v_names[0]} - Side St"
         else:
             road["name"] = f"Local Street {local_counter}"
             local_counter += 1
@@ -179,9 +187,11 @@ def export_processed_data(
     nodes, graph = load_geojson_graph(geojson_path)
     out_path = Path(output_dir)
     out_path.mkdir(parents=True, exist_ok=True)
+    node_keys = list(nodes.keys())
+    merge_sort(node_keys)
     locations = []
     valid_ids = set()
-    for node_id in sorted(nodes.keys()):
+    for node_id in node_keys:
         lat, lon = nodes[node_id]
         locations.append({
             "id": node_id,
@@ -190,11 +200,13 @@ def export_processed_data(
             "lon": lon,
         })
         valid_ids.add(node_id)
+    graph_keys = list(graph.keys())
+    merge_sort(graph_keys)
     existing_roads = []
     seen_edges = set()
     invalid_roads = 0
     edge_id = 0
-    for u in sorted(graph.keys()):
+    for u in graph_keys:
         for v, distance, street_name, _geometry, _sid in graph[u]:
             if u not in valid_ids or v not in valid_ids or u == v:
                 invalid_roads += 1
