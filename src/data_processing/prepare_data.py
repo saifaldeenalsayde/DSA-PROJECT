@@ -5,8 +5,23 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 from src.graph import load_geojson_graph
-from src.core.stack_queue import Stack
 from src.core.sorting import merge_sort
+from src.navigation.traversals import DFSPaths  
+class _Edge:
+    def __init__(self, to_node):
+        self._to = to_node
+    def to_vertex(self):
+        return self._to
+class SimpleGraph:
+    def __init__(self, node_ids, edges):
+        self.adj = {n: [] for n in node_ids}
+        for edge in edges:
+            self.add_edge(edge["from"], edge["to"])
+    def add_edge(self, u, v):
+        if u in self.adj and v in self.adj:
+            self.adj[u].append(_Edge(v))
+    def get_neighbors(self, v):
+        return self.adj.get(v, [])
 
 def haversine_m(lat1, lon1, lat2, lon2):
     r = 6371000.0
@@ -15,30 +30,6 @@ def haversine_m(lat1, lon1, lat2, lon2):
     dl = math.radians(lon2 - lon1)
     a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
     return 2 * r * math.atan2(math.sqrt(a), math.sqrt(1 - a))
-
-def build_adj(node_ids, edges):
-    adj = {}
-    for n in node_ids:
-        adj[n] = []
-    for edge in edges:
-        u = edge["from"]
-        v = edge["to"]
-        if u in adj and v in adj:
-            adj[u].append(v)
-    return adj
-
-def dfs_reachable(adj, start):
-    marked = {}
-    stack = Stack()
-    stack.push(start)
-    marked[start] = True
-    while not stack.is_empty():
-        v = stack.pop()
-        for w in adj[v]:
-            if not marked.get(w, False):
-                marked[w] = True
-                stack.push(w)
-    return marked
 
 def find_reverse_road(existing_roads, from_group, to_group):
     from_set = set(from_group)
@@ -128,21 +119,20 @@ def make_all_nodes_reachable(locations, existing_roads):
         nodes[item["id"]] = item
         node_ids.append(item["id"])
     next_id = len(existing_roads)
-    reversed_count = 0
-    connector_count = 0
-    adj = build_adj(node_ids, existing_roads)
+    reverse_edges_added = 0
+    bridge_edges_added = 0
+    graph = SimpleGraph(node_ids, existing_roads)
     start_node = node_ids[0]
     best_reach = 0
     for n in node_ids:
-        count = len(dfs_reachable(adj, n))
+        count = len(DFSPaths(graph, n).visit_order)
         if count > best_reach:
             best_reach = count
             start_node = n
     while True:
-        adj = build_adj(node_ids, existing_roads)
-        reachable = dfs_reachable(adj, start_node)
-        reached = [n for n in node_ids if reachable.get(n, False)]
-        not_reached = [n for n in node_ids if not reachable.get(n, False)]
+        dfs = DFSPaths(graph, start_node)
+        reached = [n for n in node_ids if dfs.has_path_to(n)]
+        not_reached = [n for n in node_ids if not dfs.has_path_to(n)]
         if len(not_reached) == 0:
             break
         rev = find_reverse_road(existing_roads, reached, not_reached)
@@ -150,18 +140,19 @@ def make_all_nodes_reachable(locations, existing_roads):
             existing_roads.append(
                 make_edge(next_id, rev["to"], rev["from"], rev["weight"], rev["name"])
             )
-            reversed_count += 1
+            graph.add_edge(rev["to"], rev["from"])
+            reverse_edges_added += 1
         else:
             u, v, dist = find_closest_pair(nodes, reached, not_reached)
             existing_roads.append(make_edge(next_id, u, v, dist))
-            connector_count += 1
+            graph.add_edge(u, v)
+            bridge_edges_added += 1
         next_id += 1
     while True:
-        adj = build_adj(node_ids, existing_roads)
         can_return = []
         cannot_return = []
         for n in node_ids:
-            if dfs_reachable(adj, n).get(start_node, False):
+            if DFSPaths(graph, n).has_path_to(start_node):
                 can_return.append(n)
             else:
                 cannot_return.append(n)
@@ -172,14 +163,15 @@ def make_all_nodes_reachable(locations, existing_roads):
             existing_roads.append(
                 make_edge(next_id, rev["to"], rev["from"], rev["weight"], rev["name"])
             )
-            reversed_count += 1
+            graph.add_edge(rev["to"], rev["from"])
+            reverse_edges_added += 1
         else:
             u, v, dist = find_closest_pair(nodes, cannot_return, can_return)
             existing_roads.append(make_edge(next_id, u, v, dist))
-            connector_count += 1
+            graph.add_edge(u, v)
+            bridge_edges_added += 1
         next_id += 1
-    return reversed_count, connector_count
-
+    return reverse_edges_added, bridge_edges_added
 def export_processed_data(
     geojson_path="data/raw/tagamoa.geojson",
     output_dir="data/processed",
@@ -204,19 +196,21 @@ def export_processed_data(
     merge_sort(graph_keys)
     existing_roads = []
     seen_edges = set()
-    invalid_roads = 0
+    skipped_segments = 0
     edge_id = 0
     for u in graph_keys:
         for v, distance, street_name, _geometry, _sid in graph[u]:
             if u not in valid_ids or v not in valid_ids or u == v:
-                invalid_roads += 1
+                skipped_segments += 1
                 continue
             if (u, v) in seen_edges:
                 continue
             seen_edges.add((u, v))
             existing_roads.append(make_edge(edge_id, u, v, distance, street_name))
             edge_id += 1
-    reversed_count, connector_count = make_all_nodes_reachable(locations, existing_roads)
+    reverse_edges_added, bridge_edges_added = make_all_nodes_reachable(
+        locations, existing_roads
+    )
     fix_road_names(existing_roads)
     locations_file = out_path / "locations.json"
     roads_file = out_path / "existing_roads.json"
@@ -224,11 +218,11 @@ def export_processed_data(
         json.dump(locations, f, indent=2, ensure_ascii=False)
     with open(roads_file, "w", encoding="utf-8") as f:
         json.dump(existing_roads, f, indent=2, ensure_ascii=False)
-    print(f"Saved {len(locations)} locations -> {locations_file}")
-    print(f"Saved {len(existing_roads)} roads -> {roads_file}")
-    print(f"Dead-end roads made two-way: {reversed_count}")
-    print(f"Island connectors added: {connector_count}")
-    print(f"Invalid roads skipped: {invalid_roads}")
+    print(f"Saved {len(locations)} intersections (nodes) -> {locations_file}")
+    print(f"Saved {len(existing_roads)} directed road segments (edges) -> {roads_file}")
+    print(f"One-way roads opened in reverse for reachability: {reverse_edges_added}")
+    print(f"Bridge connectors added between disconnected components: {bridge_edges_added}")
+    print(f"Skipped self-loop or missing-node segments: {skipped_segments}")
 
 if __name__ == "__main__":
     export_processed_data()

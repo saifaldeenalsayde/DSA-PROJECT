@@ -6,7 +6,6 @@ from src.core.stack_queue import Stack, Queue
 from src.core.priority_queue import MinPQ
 from src.core.sorting import merge_sort
 from src.optimization.weighted_graph import Bag
-
 class LazyPrimMST:
     def __init__(self, graph):
         self.pq = MinPQ()
@@ -34,7 +33,7 @@ class LazyPrimMST:
         for e in graph.adj(v):
             if not self.marked[e.other(v)]:
                 self.pq.insert(e)
-    def mst(self):
+    def edges(self):
         edges_list = []
         curr = self.mst_edges.first
         while curr is not None:
@@ -45,6 +44,8 @@ class LazyPrimMST:
         return self.total_weight
 
 def mst_visit_order(mst_edges, V, start=0):
+    if V == 0:
+        return []
     tree = [Bag() for i in range(V)]
     for edge in mst_edges:
         v = edge.either()

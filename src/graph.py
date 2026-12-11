@@ -359,10 +359,8 @@ def _find_segment_geometry(graph, u, v):
             return geom
     return None
 
-
 def plot_dijkstra_route(nodes, graph, route_result, route_stops=None, landmarks=None):
     fig, ax = plt.subplots(figsize=(13, 10))
-
     sid_counts = HashTable()
     for neighbors in graph.values():
         for _v, _distance, _name, _geometry, sid in neighbors:
@@ -371,7 +369,6 @@ def plot_dijkstra_route(nodes, graph, route_result, route_stops=None, landmarks=
                 sid_counts.put(sid, 1)
             else:
                 sid_counts.put(sid, count + 1)
-
     drawn_segments = HashTable()
     for neighbors in graph.values():
         for v, distance, name, geometry, sid in neighbors:
@@ -381,22 +378,18 @@ def plot_dijkstra_route(nodes, graph, route_result, route_stops=None, landmarks=
             lats = [p[0] for p in geometry]
             lons = [p[1] for p in geometry]
             ax.plot(lons, lats, color="#cbd5e1", linewidth=1.0, alpha=0.8, zorder=1)
-
     node_lats = [p[0] for p in nodes.values()]
     node_lons = [p[1] for p in nodes.values()]
     ax.scatter(node_lons, node_lats, color="#94a3b8", s=9, alpha=0.55, zorder=2)
-
     legs = route_result.get("legs", [])
     route_labeled = False
     arrow_labeled = False
-
     for leg in legs:
         leg_path = leg.get("path", [])
         for i in range(len(leg_path) - 1):
             u = leg_path[i]
             v = leg_path[i + 1]
             geom = _find_segment_geometry(graph, u, v)
-
             if geom and len(geom) >= 2:
                 r_lats = [p[0] for p in geom]
                 r_lons = [p[1] for p in geom]
@@ -409,7 +402,6 @@ def plot_dijkstra_route(nodes, graph, route_result, route_stops=None, landmarks=
                     zorder=4,
                 )
                 route_labeled = True
-
                 p_start = point_at_ratio(geom, 0.30)
                 p_end = point_at_ratio(geom, 0.70)
                 ax.annotate(
@@ -454,7 +446,6 @@ def plot_dijkstra_route(nodes, graph, route_result, route_stops=None, landmarks=
                     ),
                     zorder=5,
                 )
-
     if legs:
         first_node = legs[0]["from_node"]
         if first_node in nodes:
@@ -480,7 +471,6 @@ def plot_dijkstra_route(nodes, graph, route_result, route_stops=None, landmarks=
                 color="#1e3a8a",
                 zorder=8,
             )
-
         for idx, leg in enumerate(legs, start=1):
             to_node = leg["to_node"]
             if to_node not in nodes:
@@ -508,7 +498,6 @@ def plot_dijkstra_route(nodes, graph, route_result, route_stops=None, landmarks=
                 color="#14532d",
                 zorder=8,
             )
-
     if route_stops:
         for stop in route_stops:
             target = stop.get("target")
@@ -543,7 +532,6 @@ def plot_dijkstra_route(nodes, graph, route_result, route_stops=None, landmarks=
                     color="#9a3412",
                     zorder=9,
                 )
-
     ax.set_title("Dijkstra Directions & Stop Sequence")
     ax.legend(loc="upper left", frameon=True)
     ax.axis("equal")
