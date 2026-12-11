@@ -11,13 +11,15 @@ from src.optimization.mst import LazyPrimMST, mst_visit_order
 from src.optimization.lp_checker import calc_stops_time, lp_check_group
 
 def make_distance_fn(road_graph):
-    cache = {}
+    cache = HashTable()
     def get_distance(u, v):
         if u == v:
             return 0.0
-        if u not in cache:
-            cache[u] = DijkstraPaths(road_graph, u)
-        return cache[u].dist_to.get(v, float("inf"))
+        paths = cache.get(u)
+        if paths is None:
+            paths = DijkstraPaths(road_graph, u)
+            cache.put(u, paths)
+        return paths.dist_to.get(v, float("inf"))
     return get_distance
 
 def load_landmarks_by_name(landmarks_path):

@@ -474,10 +474,10 @@
     "name": "Customer Home #43 - East Corridor North Villa 1",
     "name_ar": "منزل عميل #43 - فيلا 1 الممر الشرقي العلوي",
     "category": "home",
-    "lat": 30.00145,
-    "lon": 31.41965,
+    "lat": 30.00224,
+    "lon": 31.41979,
     "nearest_node_id": 150,
-    "snap_distance_m": 73.15
+    "snap_distance_m": 84.7
   },
   {
     "id": 49,
