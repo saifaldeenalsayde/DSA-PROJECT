@@ -3,7 +3,6 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
 from src.core.stack_queue import Queue, Stack
-
 class DFSPaths:
     def __init__(self, graph, start):
         self.start = start
@@ -41,7 +40,6 @@ class DFSPaths:
         while not path_stack.is_empty():
             path.append(path_stack.pop())
         return path
-
 class BFSPaths:
     def __init__(self, graph, start):
         self.start = start

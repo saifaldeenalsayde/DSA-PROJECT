@@ -45,7 +45,7 @@ class EdgeWeightedGraph:
     def __init__(self, V):
         self._V = V
         self._E = 0
-        self._adj = [Bag() for i in range(V)]
+        self._adj = [Bag() for _ in range(V)]
     def V(self):
         return self._V
     def E(self):
@@ -60,13 +60,14 @@ class EdgeWeightedGraph:
         return self._adj[v]
     def edges(self):
         b = Bag()
-        for v in range(self._V):
-            for e in self._adj[v]:
+        for v in range(self.V):
+            for e in self.adj[v]:
                 if e.other(v) > v:
                     b.add(e)
         return b
 
 def build_stops_graph(stops, get_distance):
+    speed_mps=10.0
     n = len(stops)
     graph = EdgeWeightedGraph(n)
     for i in range(n):
@@ -77,6 +78,8 @@ def build_stops_graph(stops, get_distance):
             dist_ji = get_distance(node_j, node_i)
             if dist_ij == float("inf") or dist_ji == float("inf"):
                 continue
-            avg_dist = (dist_ij + dist_ji) / 2.0
-            graph.add_edge(Edge(i, j, avg_dist))
+            time_ij = dist_ij / speed_mps
+            time_ji = dist_ji / speed_mps
+            avg_time = (time_ij + time_ji) / 2.0
+            graph.add_edge(Edge(i, j, avg_time))
     return graph

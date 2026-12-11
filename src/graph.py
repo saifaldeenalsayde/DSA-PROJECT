@@ -350,7 +350,194 @@ def plot_graph(nodes, graph, landmarks=None):
     ax.axis("off")
     plt.tight_layout()
     plt.show()
+def _find_segment_geometry(graph, u, v):
+    neighbors = graph.get(u, [])
+    for item in neighbors:
+        dst = item[0]
+        geom = item[3]
+        if dst == v and geom:
+            return geom
+    return None
 
+def plot_dijkstra_route(nodes, graph, route_result, route_stops=None, landmarks=None):
+    fig, ax = plt.subplots(figsize=(13, 10))
+    sid_counts = HashTable()
+    for neighbors in graph.values():
+        for _v, _distance, _name, _geometry, sid in neighbors:
+            count = sid_counts.get(sid)
+            if count is None:
+                sid_counts.put(sid, 1)
+            else:
+                sid_counts.put(sid, count + 1)
+    drawn_segments = HashTable()
+    for neighbors in graph.values():
+        for v, distance, name, geometry, sid in neighbors:
+            if drawn_segments.get(sid) is not None:
+                continue
+            drawn_segments.put(sid, True)
+            lats = [p[0] for p in geometry]
+            lons = [p[1] for p in geometry]
+            ax.plot(lons, lats, color="#cbd5e1", linewidth=1.0, alpha=0.8, zorder=1)
+    node_lats = [p[0] for p in nodes.values()]
+    node_lons = [p[1] for p in nodes.values()]
+    ax.scatter(node_lons, node_lats, color="#94a3b8", s=9, alpha=0.55, zorder=2)
+    legs = route_result.get("legs", [])
+    route_labeled = False
+    arrow_labeled = False
+    for leg in legs:
+        leg_path = leg.get("path", [])
+        for i in range(len(leg_path) - 1):
+            u = leg_path[i]
+            v = leg_path[i + 1]
+            geom = _find_segment_geometry(graph, u, v)
+            if geom and len(geom) >= 2:
+                r_lats = [p[0] for p in geom]
+                r_lons = [p[1] for p in geom]
+                ax.plot(
+                    r_lons,
+                    r_lats,
+                    color="#dc2626",
+                    linewidth=2.8,
+                    label="Dijkstra Route" if not route_labeled else None,
+                    zorder=4,
+                )
+                route_labeled = True
+                p_start = point_at_ratio(geom, 0.30)
+                p_end = point_at_ratio(geom, 0.70)
+                ax.annotate(
+                    "",
+                    xy=(p_end[1], p_end[0]),
+                    xytext=(p_start[1], p_start[0]),
+                    arrowprops=dict(
+                        arrowstyle="-|>",
+                        color="#7f1d1d",
+                        lw=1.5,
+                        mutation_scale=12,
+                        shrinkA=0,
+                        shrinkB=0,
+                    ),
+                    label="Road Direction" if not arrow_labeled else None,
+                    zorder=5,
+                )
+                arrow_labeled = True
+            elif u in nodes and v in nodes:
+                u_lat, u_lon = nodes[u]
+                v_lat, v_lon = nodes[v]
+                ax.plot(
+                    [u_lon, v_lon],
+                    [u_lat, v_lat],
+                    color="#dc2626",
+                    linewidth=2.5,
+                    label="Dijkstra Route" if not route_labeled else None,
+                    zorder=4,
+                )
+                route_labeled = True
+                ax.annotate(
+                    "",
+                    xy=(v_lon, v_lat),
+                    xytext=(u_lon, u_lat),
+                    arrowprops=dict(
+                        arrowstyle="-|>",
+                        color="#7f1d1d",
+                        lw=1.4,
+                        mutation_scale=11,
+                        shrinkA=0,
+                        shrinkB=0,
+                    ),
+                    zorder=5,
+                )
+    if legs:
+        first_node = legs[0]["from_node"]
+        if first_node in nodes:
+            s_lat, s_lon = nodes[first_node]
+            ax.scatter(
+                [s_lon],
+                [s_lat],
+                marker="o",
+                color="#2563eb",
+                edgecolors="black",
+                linewidths=1.0,
+                s=140,
+                label="Start Point",
+                zorder=7,
+            )
+            ax.annotate(
+                f"1) START (Node {first_node})",
+                (s_lon, s_lat),
+                textcoords="offset points",
+                xytext=(6, 6),
+                fontsize=8.5,
+                fontweight="bold",
+                color="#1e3a8a",
+                zorder=8,
+            )
+        for idx, leg in enumerate(legs, start=1):
+            to_node = leg["to_node"]
+            if to_node not in nodes:
+                continue
+            t_lat, t_lon = nodes[to_node]
+            ax.scatter(
+                [t_lon],
+                [t_lat],
+                marker="s",
+                color="#16a34a",
+                edgecolors="black",
+                linewidths=1.0,
+                s=120,
+                label="Delivery Stops" if idx == 1 else None,
+                zorder=7,
+            )
+            order_id = leg.get("order_id")
+            ax.annotate(
+                f"{idx + 1}) Stop #{idx} (Order {order_id} -> Node {to_node})",
+                (t_lon, t_lat),
+                textcoords="offset points",
+                xytext=(6, -10),
+                fontsize=8.5,
+                fontweight="bold",
+                color="#14532d",
+                zorder=8,
+            )
+    if route_stops:
+        for stop in route_stops:
+            target = stop.get("target")
+            if target and target.get("lat") is not None and target.get("lon") is not None:
+                n_id = stop.get("node_id")
+                if n_id in nodes:
+                    n_lat, n_lon = nodes[n_id]
+                    ax.plot(
+                        [target["lon"], n_lon],
+                        [target["lat"], n_lat],
+                        color="#ea580c",
+                        linestyle="--",
+                        linewidth=1.3,
+                        zorder=6,
+                    )
+                ax.scatter(
+                    [target["lon"]],
+                    [target["lat"]],
+                    marker="*",
+                    color="#f59e0b",
+                    edgecolors="black",
+                    linewidths=0.8,
+                    s=170,
+                    zorder=8,
+                )
+                ax.annotate(
+                    f"Target: {target.get('name', 'Target')}",
+                    (target["lon"], target["lat"]),
+                    textcoords="offset points",
+                    xytext=(6, 4),
+                    fontsize=8,
+                    color="#9a3412",
+                    zorder=9,
+                )
+    ax.set_title("Dijkstra Directions & Stop Sequence")
+    ax.legend(loc="upper left", frameon=True)
+    ax.axis("equal")
+    ax.axis("off")
+    plt.tight_layout()
+    plt.show()
 if __name__ == "__main__":
     nodes, geo_graph = load_geojson_graph()
     graph = apply_existing_roads_directions(geo_graph)
