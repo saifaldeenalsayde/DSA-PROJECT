@@ -1,3 +1,9 @@
+import sys
+from pathlib import Path
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(PROJECT_ROOT))
+from src.core.hash_table import HashTable
+
 EPS = 1e-9
 
 def calc_stops_time(stops, get_distance, speed_mps):
@@ -64,17 +70,14 @@ def solve_lp(c, A_ub, b_ub, A_eq, b_eq):
     m = m_ub + m_eq
     art_start = n + m_ub
     rhs_col = art_start + m_eq
-
     table = [[0.0] * (rhs_col + 1) for i in range(m + 1)]
     basis = []
-
     for r in range(m_ub):
         for j in range(n):
             table[r][j] = A_ub[r][j]
         table[r][n + r] = 1.0
         table[r][rhs_col] = b_ub[r]
         basis.append(n + r)
-
     for idx in range(m_eq):
         r = m_ub + idx
         for j in range(n):
@@ -82,18 +85,15 @@ def solve_lp(c, A_ub, b_ub, A_eq, b_eq):
         table[r][art_start + idx] = 1.0
         table[r][rhs_col] = b_eq[idx]
         basis.append(art_start + idx)
-
     for idx in range(m_eq):
         table[m][art_start + idx] = 1.0
     for r in range(m_ub, m):
         for j in range(rhs_col + 1):
             table[m][j] -= table[r][j]
-
     if not run_simplex(table, basis, rhs_col):
         return None, None
     if -table[m][rhs_col] > 1e-6:
         return None, None
-
     keep_rows = []
     for r in range(m):
         if basis[r] >= art_start:
@@ -108,7 +108,6 @@ def solve_lp(c, A_ub, b_ub, A_eq, b_eq):
                 keep_rows.append(r)
         else:
             keep_rows.append(r)
-
     new_m = len(keep_rows)
     new_rhs = art_start
     table2 = []
@@ -117,7 +116,6 @@ def solve_lp(c, A_ub, b_ub, A_eq, b_eq):
         row = table[r][:art_start] + [table[r][rhs_col]]
         table2.append(row)
         basis2.append(basis[r])
-
     obj = [0.0] * (new_rhs + 1)
     for j in range(n):
         obj[j] = c[j]
@@ -128,10 +126,8 @@ def solve_lp(c, A_ub, b_ub, A_eq, b_eq):
             for j in range(new_rhs + 1):
                 obj[j] -= cb * table2[r][j]
     table2.append(obj)
-
     if not run_simplex(table2, basis2, new_rhs):
         return None, None
-
     x = [0.0] * n
     for r in range(new_m):
         if basis2[r] < n:
@@ -139,14 +135,12 @@ def solve_lp(c, A_ub, b_ub, A_eq, b_eq):
             x[basis2[r]] = 0.0 if abs(val) < EPS else val
     opt_val = -table2[new_m][new_rhs]
     return opt_val, x
-
 def lp_check_group(start_stop, group_stops, get_distance, speed_mps, mst_time):
     k = len(group_stops)
     if k <= 1 or k > 5:
         return None, mst_time
-
     stops = [start_stop] + group_stops
-    edge_idx = {}
+    edge_idx = HashTable()
     c = []
     for i in range(k + 1):
         for j in range(1, k + 1):
@@ -155,75 +149,74 @@ def lp_check_group(start_stop, group_stops, get_distance, speed_mps, mst_time):
             d = get_distance(stops[i]["node_id"], stops[j]["node_id"])
             if d is None or d == float("inf"):
                 continue
-            edge_idx[(i, j)] = len(c)
+            edge_idx.put((i, j), len(c))
             c.append(d / speed_mps)
-
     num_x = len(c)
     for i in range(1, k + 1):
         c.append(0.0)
     num_vars = len(c)
-
     A_eq = []
     b_eq = []
     A_ub = []
     b_ub = []
-
     row = [0.0] * num_vars
     for j in range(1, k + 1):
-        if (0, j) in edge_idx:
-            row[edge_idx[(0, j)]] = 1.0
+        idx = edge_idx.get((0, j))
+        if idx is not None:
+            row[idx] = 1.0
     A_eq.append(row)
     b_eq.append(1.0)
-
     for j in range(1, k + 1):
         row = [0.0] * num_vars
         for i in range(k + 1):
-            if (i, j) in edge_idx:
-                row[edge_idx[(i, j)]] = 1.0
+            idx = edge_idx.get((i, j))
+            if idx is not None:
+                row[idx] = 1.0
         A_eq.append(row)
         b_eq.append(1.0)
-
     for i in range(1, k + 1):
         row = [0.0] * num_vars
         for j in range(1, k + 1):
-            if (i, j) in edge_idx:
-                row[edge_idx[(i, j)]] = 1.0
+            idx = edge_idx.get((i, j))
+            if idx is not None:
+                row[idx] = 1.0
         A_ub.append(row)
         b_ub.append(1.0)
-
     for i in range(1, k + 1):
         for j in range(1, k + 1):
-            if i == j or (i, j) not in edge_idx:
+            if i == j:
+                continue
+            idx = edge_idx.get((i, j))
+            if idx is None:
                 continue
             row = [0.0] * num_vars
             row[num_x + (i - 1)] = 1.0
             row[num_x + (j - 1)] = -1.0
-            row[edge_idx[(i, j)]] = float(k)
+            row[idx] = float(k)
             A_ub.append(row)
             b_ub.append(float(k - 1))
-
     for i in range(1, k + 1):
         row = [0.0] * num_vars
         row[num_x + (i - 1)] = 1.0
         A_ub.append(row)
         b_ub.append(float(k - 1))
-
     best = [mst_time, None]
-
     def extract_order(x):
-        next_of = {}
-        for (i, j), idx in edge_idx.items():
-            if x[idx] > 0.5:
-                next_of[i] = j
+        next_of = HashTable()
+        for i in range(k + 1):
+            for j in range(1, k + 1):
+                idx = edge_idx.get((i, j))
+                if idx is not None and x[idx] > 0.5:
+                    next_of.put(i, j)
         order = []
         curr = 0
         for step in range(k):
-            if curr not in next_of:
+            nxt = next_of.get(curr)
+            if nxt is None:
                 return None
-            curr = next_of[curr]
+            curr = nxt
             order.append(group_stops[curr - 1])
         return order
-
     def branch_and_bound(cur_A_eq, cur_b_eq):
         opt_val, x = solve_lp(c, A_ub, b_ub, cur_A_eq, cur_b_eq)
         if opt_val is None or opt_val >= best[0] - 1e-7:
@@ -245,6 +238,5 @@ def lp_check_group(start_stop, group_stops, get_distance, speed_mps, mst_time):
         fix_row[branch_var] = 1.0
         branch_and_bound(cur_A_eq + [fix_row], cur_b_eq + [1.0])
         branch_and_bound(cur_A_eq + [fix_row], cur_b_eq + [0.0])
-
     branch_and_bound(A_eq, b_eq)
     return best[1], best[0]
