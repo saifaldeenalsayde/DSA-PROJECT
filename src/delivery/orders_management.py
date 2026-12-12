@@ -30,11 +30,18 @@ class OrderManager:
 
     def deliver_next_order(self, batch_list):
         for small_order_dict in batch_list:
-            if small_order_dict["status"] != "delivered":
+            if small_order_dict["status"] == "in progress":
                 small_order_dict["status"] = "delivered"
                 return small_order_dict
         return None
 
+    def cancel_next_order(self, batch_list):
+            for small_order_dict in batch_list:
+                if small_order_dict["status"] == "in progress":
+                    small_order_dict["status"] = "canceled"
+                    return small_order_dict
+            return None
+    
     def get_batch_with_labels(self, batch_list):
         labeled_batch = []
         for small_order_dict in batch_list:
@@ -108,4 +115,10 @@ if __name__ == "__main__":
     save_orders_file(orders_file_path, order_manager, is_wrapped)
 
     order_manager.deliver_next_order(current_batch_list)
+    save_orders_file(orders_file_path, order_manager, is_wrapped)
+
+    order_manager.cancel_next_order(current_batch_list)
+    save_orders_file(orders_file_path, order_manager, is_wrapped)
+
+    order_manager.cancel_next_order(current_batch_list)
     save_orders_file(orders_file_path, order_manager, is_wrapped)
