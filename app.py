@@ -1012,6 +1012,21 @@ st.markdown(f"""
 
   label, p {{ color: {text_main} !important; }}
 
+  /* Make st.warning / alerts always readable with black text in both Light & Dark mode */
+  div[data-testid="stAlert"],
+  div[data-testid="stAlertContainer"] {{
+    background-color: #fef3c7 !important;
+    border: 1px solid #f59e0b !important;
+    border-radius: 12px !important;
+  }}
+  div[data-testid="stAlert"] p,
+  div[data-testid="stAlert"] div,
+  div[data-testid="stAlertContainer"] p,
+  div[data-testid="stAlertContainer"] div {{
+    color: #111827 !important;
+    font-weight: 600 !important;
+  }}
+
   /* Always black text on white background for inputs & selects in both Light & Dark mode */
   div[data-baseweb="input"] > div,
   div[data-baseweb="base-input"],
