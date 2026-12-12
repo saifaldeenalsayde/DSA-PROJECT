@@ -16,7 +16,6 @@ class OrderManager:
         small_order_dict = {
             "order_id": order_id,
             "name": order_data.get("name"),
-            "start_stop": order_data.get("start_stop"),
             "priority": order_data.get("priority"),
             "status": order_data.get("status") or "pending",
         }
@@ -41,7 +40,6 @@ class OrderManager:
             labeled_batch.append({
                 "order_id": small_order_dict["order_id"],
                 "name": small_order_dict["name"],
-                "start_stop": small_order_dict["start_stop"],
                 "priority": small_order_dict["priority"],
                 "status": small_order_dict["status"],
             })
@@ -52,7 +50,6 @@ class OrderManager:
             print(
                 f"order_id: {small_order_dict['order_id']} | "
                 f"name: {small_order_dict['name']} | "
-                f"start_stop: {small_order_dict['start_stop']} | "
                 f"priority: {small_order_dict['priority']} | "
                 f"status: {small_order_dict['status']}"
             )

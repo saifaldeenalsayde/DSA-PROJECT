@@ -91,7 +91,7 @@ def group_by_priority(sorted_orders):
     groups.append(current_group)
     return groups
 
-def plan_delivery_order(orders, get_distance, landmarks_path="data/processed/landmarks.json", speed_mps=10.0, return_to_start=False):
+def plan_delivery_order(orders, get_distance, landmarks_path="data/processed/landmarks.json", speed_mps=10.0, return_to_start=True):
     if len(orders) == 0:
         return {
             "start_stop": None,
@@ -100,7 +100,7 @@ def plan_delivery_order(orders, get_distance, landmarks_path="data/processed/lan
             "total_time": 0.0,
         }
     landmarks_table = load_landmarks_by_name(landmarks_path)
-    start_stop_dict = {"name": orders[0]["start_stop"]}
+    start_stop_dict = {"name": "Gad Restaurant - Fifth Settlement"}
     formatted_start = required_format(start_stop_dict, landmarks_table)
     formatted_orders = [required_format(order, landmarks_table) for order in orders]
     sorted_orders = sort_orders_by_priority(formatted_orders)

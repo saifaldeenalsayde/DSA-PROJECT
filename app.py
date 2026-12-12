@@ -1,0 +1,1126 @@
+import html
+import json
+import math
+import sys
+from pathlib import Path
+import streamlit as st
+import streamlit.components.v1 as components
+
+PROJECT_ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.graph import load_geojson_graph, apply_existing_roads_directions, _find_segment_geometry
+from src.optimization.delivery_optimizer import make_distance_fn, plan_delivery_order
+from src.navigation.Dijkstra import route_delivery_stops
+from src.delivery.orders_management import OrderManager, load_next_pending_batch_from_file, save_orders_file
+from src.core.symbol_table import BinarySearchST
+
+LANDMARKS_PATH = PROJECT_ROOT / "data" / "processed" / "landmarks.json"
+ORDERS_PATH = PROJECT_ROOT / "data" / "processed" / "orders.json"
+ROADS_PATH = PROJECT_ROOT / "data" / "processed" / "existing_roads.json"
+HUB_NAME = "Gad Restaurant - Fifth Settlement"
+SPEED_MPS = 10.0
+
+st.set_page_config(page_title="City Navigator", page_icon="🧭", layout="wide", initial_sidebar_state="collapsed")
+
+
+class RoadEdge:
+    def __init__(self, u, v, weight):
+        self.u = u
+        self.v = v
+        self.weight = weight
+
+    def from_vertex(self):
+        return self.u
+
+    def to_vertex(self):
+        return self.v
+
+
+class RoadGraph:
+    def __init__(self, graph_dict):
+        self.adj = {}
+        for u, neighbors in graph_dict.items():
+            self.adj[u] = [RoadEdge(u, v, dist) for v, dist, _, _, _ in neighbors]
+
+    def get_neighbors(self, node_id):
+        return self.adj.get(node_id, [])
+
+
+def _find_nearest_node(lat, lon, nodes):
+    best_id, best_d = None, float("inf")
+    cos_lat = math.cos(math.radians(lat))
+    for nid, (nlat, nlon) in nodes.items():
+        d = (nlat - lat) ** 2 + ((nlon - lon) * cos_lat) ** 2
+        if d < best_d:
+            best_d, best_id = d, nid
+    return best_id
+
+
+@st.cache_resource
+def load_city_engine():
+    nodes, geo_graph = load_geojson_graph()
+    raw_graph = apply_existing_roads_directions(geo_graph)
+    road_graph = RoadGraph(raw_graph)
+    get_dist = make_distance_fn(road_graph)
+
+    with open(LANDMARKS_PATH, "r", encoding="utf-8") as f:
+        landmarks = json.load(f)
+
+    fixed_names = {}
+    if ROADS_PATH.exists():
+        with open(ROADS_PATH, "r", encoding="utf-8") as f:
+            for r in json.load(f):
+                fixed_names[(r["from"], r["to"])] = r.get("name", "")
+
+    landmarks_by_name = {p["name"]: p for p in landmarks}
+    customer_homes = sorted([p["name"] for p in landmarks if p["name"].startswith("Customer Home")])
+
+    map_places = []
+    for p in landmarks:
+        name = p["name"]
+        low = name.lower()
+        is_home = name.startswith("Customer Home")
+        is_hub = (name == HUB_NAME)
+        is_mosque = ("mosque" in low or "masjid" in low)
+        kind = "home" if is_home else ("hub" if is_hub else ("mosque" if is_mosque else "landmark"))
+
+        nn_id = p.get("nearest_node") if p.get("nearest_node") in nodes else _find_nearest_node(p["lat"], p["lon"], nodes)
+        nn_pt = [round(nodes[nn_id][0], 5), round(nodes[nn_id][1], 5)] if nn_id in nodes else None
+        has_snap = bool(nn_pt and (abs(p["lat"] - nn_pt[0]) > 1e-5 or abs(p["lon"] - nn_pt[1]) > 1e-5))
+
+        map_places.append({
+            "name": name,
+            "type": p.get("type", p.get("category", "Mosque" if is_mosque else ("Customer Home" if is_home else "Landmark"))),
+            "kind": kind,
+            "lat": round(p["lat"], 5),
+            "lon": round(p["lon"], 5),
+            "nearest_node": nn_id,
+            "nearest_pt": nn_pt if has_snap else None,
+        })
+
+    seen = set()
+    road_segments = []
+    min_lat, max_lat = float("inf"), float("-inf")
+    min_lon, max_lon = float("inf"), float("-inf")
+
+    for u, neighbors in raw_graph.items():
+        for v, dist, name, geom, sid in neighbors:
+            if sid in seen or not geom or len(geom) < 2:
+                continue
+            seen.add(sid)
+            fixed_name = fixed_names.get((u, v)) or fixed_names.get((v, u)) or name or ""
+            pts = [[round(p[0], 5), round(p[1], 5)] for p in geom]
+            road_segments.append({"name": fixed_name, "dist": round(dist, 1), "pts": pts})
+            for lat, lon in pts:
+                if lat < min_lat: min_lat = lat
+                if lat > max_lat: max_lat = lat
+                if lon < min_lon: min_lon = lon
+                if lon > max_lon: max_lon = lon
+
+    bounds = [[round(min_lat, 5), round(min_lon, 5)], [round(max_lat, 5), round(max_lon, 5)]]
+    hub_place = landmarks_by_name[HUB_NAME]
+    hub_coords = [round(hub_place["lat"], 5), round(hub_place["lon"], 5)]
+
+    static_map_json = json.dumps(
+        {"roads": road_segments, "places": map_places, "bounds": bounds, "hub": hub_coords},
+        separators=(",", ":"),
+    ).replace("</", "<\\/")
+
+    return nodes, raw_graph, road_graph, get_dist, customer_homes, hub_coords, static_map_json
+
+
+def _read_orders_disk():
+    with open(ORDERS_PATH, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    if isinstance(data, list):
+        return data, False
+    return data.get("orders", []), True
+
+
+def get_orders_cached():
+    if "orders_cache" not in st.session_state:
+        st.session_state.orders_cache = _read_orders_disk()
+    return st.session_state.orders_cache
+
+
+def refresh_orders_cache():
+    st.session_state.orders_cache = _read_orders_disk()
+
+
+def write_orders_file(orders_list, wrapped=False):
+    output = {"orders": orders_list} if wrapped else orders_list
+    with open(ORDERS_PATH, "w", encoding="utf-8") as f:
+        json.dump(output, f, ensure_ascii=False, indent=2)
+    st.session_state.orders_cache = (orders_list, wrapped)
+
+
+def update_order_status(order_id, new_status):
+    orders, wrapped = get_orders_cached()
+    for o in orders:
+        if o["order_id"] == order_id:
+            o["status"] = new_status
+            break
+    write_orders_file(orders, wrapped)
+
+
+def delete_order(order_id):
+    orders, wrapped = get_orders_cached()
+    write_orders_file([o for o in orders if o["order_id"] != order_id], wrapped)
+
+
+def reset_stale_in_progress_orders():
+    orders, wrapped = _read_orders_disk()
+    changed = False
+    for o in orders:
+        if (o.get("status") or "pending") == "in progress":
+            o["status"] = "pending"
+            changed = True
+    if changed:
+        write_orders_file(orders, wrapped)
+    else:
+        st.session_state.orders_cache = (orders, wrapped)
+
+
+def toggle_theme():
+    new_dark = not st.session_state.dark_mode
+    st.session_state.dark_mode = new_dark
+    st.query_params["theme"] = "dark" if new_dark else "light"
+    st.rerun()
+
+
+def get_next_pending_batch(batch_size=5):
+    batch, _ = load_next_pending_batch_from_file(ORDERS_PATH, OrderManager(), batch_size)
+    return batch
+
+
+def manager_for(order_ids):
+    orders, wrapped = get_orders_cached()
+    manager = OrderManager()
+    for o in orders:
+        if o["order_id"] in order_ids:
+            manager.add_order(o)
+    return manager, list(manager.big_orders_dict.values()), wrapped
+
+
+def start_delivery_batch(order_ids):
+    manager, batch, wrapped = manager_for(set(order_ids))
+    manager.start_batch(batch)
+    save_orders_file(ORDERS_PATH, manager, wrapped)
+    refresh_orders_cache()
+
+
+def complete_delivery_batch(order_ids):
+    manager, batch, wrapped = manager_for(set(order_ids))
+    while manager.deliver_next_order(batch):
+        pass
+    save_orders_file(ORDERS_PATH, manager, wrapped)
+    refresh_orders_cache()
+
+
+def build_full_trip_legs(nodes, raw_graph, route, plan, hub_coords):
+    legs_payload = []
+    legs = route.get("legs", [])
+    stops = plan.get("route_stops", [])
+
+    for idx, leg in enumerate(legs):
+        road_coords = []
+        path = leg.get("path", [])
+        for i in range(len(path) - 1):
+            u, v = path[i], path[i + 1]
+            geom = _find_segment_geometry(raw_graph, u, v)
+            pts = geom if (geom and len(geom) >= 2) else ([nodes[u], nodes[v]] if u in nodes and v in nodes else [])
+            for p in pts:
+                pt = [round(p[0], 5), round(p[1], 5)]
+                if not road_coords or road_coords[-1] != pt:
+                    road_coords.append(pt)
+
+        to_node = leg.get("to_node")
+        inter_pt = [round(nodes[to_node][0], 5), round(nodes[to_node][1], 5)] if to_node in nodes else (road_coords[-1] if road_coords else None)
+        if inter_pt and (not road_coords or road_coords[-1] != inter_pt):
+            road_coords.append(inter_pt)
+
+        stop = stops[idx] if idx < len(stops) else {}
+        target = stop.get("target")
+        is_return = (stop.get("order_id") is None)
+
+        has_snap = False
+        dest_pt = inter_pt
+        dest_name = HUB_NAME if is_return else f"Intersection #{to_node}"
+
+        if target and target.get("lat") is not None and target.get("lon") is not None:
+            t_pt = [round(target["lat"], 5), round(target["lon"], 5)]
+            dest_name = target.get("name", "Customer Home")
+            if inter_pt and (abs(t_pt[0] - inter_pt[0]) > 1e-5 or abs(t_pt[1] - inter_pt[1]) > 1e-5):
+                has_snap = True
+                dest_pt = t_pt
+        elif is_return and hub_coords and inter_pt:
+            if abs(hub_coords[0] - inter_pt[0]) > 1e-5 or abs(hub_coords[1] - inter_pt[1]) > 1e-5:
+                has_snap = True
+                dest_pt = hub_coords
+
+        dist_m = leg.get("cost", 0.0)
+        legs_payload.append({
+            "step": idx + 1,
+            "order_id": stop.get("order_id"),
+            "priority": stop.get("priority"),
+            "name": dest_name,
+            "to_node": to_node,
+            "is_return": is_return,
+            "dist_m": round(dist_m, 1),
+            "eta_min": round((dist_m / SPEED_MPS) / 60.0, 1),
+            "road_coords": road_coords,
+            "inter_pt": inter_pt,
+            "dest": dest_pt,
+            "has_snap": has_snap,
+        })
+    return legs_payload
+
+
+MAP_TEMPLATE = r"""
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body, #map { height:100%; width:100%; margin:0; padding:0; overflow:hidden; font-family:'Inter',-apple-system,'Segoe UI',sans-serif; }
+  .leaflet-container { background:#e9eef2; font-family:inherit; }
+  body.dark .leaflet-container { background:#0f131a; }
+  .leaflet-control-attribution, .maplibregl-ctrl-attrib { display:none !important; }
+  .card { position:absolute; z-index:1000; background:#fff; color:#111827; border-radius:18px; box-shadow:0 2px 6px rgba(0,0,0,.10),0 12px 32px rgba(0,0,0,.16); border:1px solid rgba(15,23,42,.06); }
+  body.dark .card { background:#141923; color:#f1f5f9; border:1px solid rgba(255,255,255,.09); box-shadow:0 8px 30px rgba(0,0,0,.55); }
+  .panel { left:14px; bottom:14px; width:clamp(260px,27vw,345px); max-height:calc(100% - 135px); display:none; flex-direction:column; overflow:hidden; }
+  .panel-head { padding:12px 15px 9px; flex:none; }
+  .eta { font-size:26px; font-weight:800; color:#188038; letter-spacing:-.03em; }
+  body.dark .eta { color:#34d399; }
+  .eta small { font-size:12.5px; font-weight:600; color:#5f6368; letter-spacing:0; margin-left:8px; }
+  body.dark .eta small, body.dark .muted { color:#94a3b8; }
+  .title { font-size:16px; font-weight:800; letter-spacing:-.02em; }
+  .muted { font-size:11.5px; color:#6b7280; font-weight:500; }
+  .progress { height:6px; border-radius:9px; background:#e8eaed; margin-top:8px; overflow:hidden; }
+  body.dark .progress { background:#1e293b; }
+  .progress i { display:block; height:100%; width:0; background:linear-gradient(90deg,#1a73e8,#34a853); }
+  .ctrl-row { display:flex; gap:6px; padding:0 15px 9px; flex:none; }
+  .ctrl-btn { flex:1; padding:7px 4px; border-radius:999px; border:1px solid #dadce0; background:#fff; color:#3c4043; font:700 11.5px 'Inter',sans-serif; cursor:pointer; }
+  .ctrl-btn:hover { background:#f1f3f4; }
+  .ctrl-btn.active { background:#111827; border-color:#111827; color:#fff; }
+  body.dark .ctrl-btn { background:#1e2533; border-color:#2d3748; color:#e2e8f0; }
+  body.dark .ctrl-btn.active { background:#3b82f6; border-color:#3b82f6; color:#fff; }
+  .stop-list { overflow-y:auto; border-top:1px solid #eef0f3; padding:6px 8px; min-height:0; flex:1 1 auto; }
+  body.dark .stop-list, body.dark .legend-row { border-color:#242c3c; }
+  .stop-row { display:flex; align-items:center; gap:10px; padding:7px 8px; border-radius:12px; position:relative; }
+  .stop-row + .stop-row::before { content:''; position:absolute; left:19px; top:-6px; height:12px; border-left:2px dotted #c4c9d0; }
+  body.dark .stop-row + .stop-row::before { border-color:#334155; }
+  .stop-row.active { background:#e8f0fe; }
+  body.dark .stop-row.active { background:rgba(59,130,246,.18); }
+  .stop-row .grow { flex:1; min-width:0; }
+  .stop-row .name { font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .s-badge { width:24px; height:24px; flex:none; border-radius:50%; background:#111827; color:#fff; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+  body.dark .s-badge { background:#334155; }
+  .stop-row.active .s-badge { background:#1a73e8; }
+  .stop-row.done .s-badge { background:#188038; }
+  .stop-row.done .name { color:#6b7280; }
+  .chip { font-size:10px; font-weight:800; padding:3px 7px; border-radius:999px; white-space:nowrap; }
+  .p1 { background:#fce8e6; color:#c5221f; } .p2 { background:#fef0d6; color:#a35200; } .p3 { background:#e6f4ea; color:#137333; }
+  .legend-row { display:flex; gap:12px; padding:7px 15px 9px; border-top:1px solid #eef0f3; font-size:10.5px; color:#6b7280; flex:none; }
+  .legend-row i { display:inline-block; width:13px; height:4px; border-radius:4px; margin-right:4px; vertical-align:middle; }
+  .nav-banner { left:14px; top:14px; width:clamp(260px,27vw,345px); display:none; overflow:hidden; background:#0b6e4f !important; color:#fff !important; border:none !important; }
+  .nav-turn { display:flex; gap:12px; align-items:center; padding:11px 15px; }
+  .nav-arrow { width:34px; height:34px; flex:none; transition:transform .2s; }
+  .nav-dist { font-size:21px; font-weight:800; line-height:1.1; }
+  .nav-street { font-size:12.5px; font-weight:600; opacity:.95; }
+  .nav-ctx { background:rgba(0,0,0,.22); padding:6px 15px; font-size:11px; font-weight:600; }
+  .tools { position:absolute; right:12px; top:12px; z-index:1000; display:flex; flex-direction:column; align-items:flex-end; gap:7px; }
+  .seg { display:flex; padding:3px; border-radius:999px; background:#fff; box-shadow:0 3px 12px rgba(0,0,0,.18); }
+  .seg button, .fab { border:0; background:transparent; color:#3c4043; font:700 11px 'Inter',sans-serif; padding:6px 12px; border-radius:999px; cursor:pointer; }
+  .seg button.active { background:#111827; color:#fff; }
+  .fab { background:#fff; box-shadow:0 3px 12px rgba(0,0,0,.18); }
+  .fab.active { background:#1a73e8; color:#fff; }
+  body.dark .seg, body.dark .fab { background:#141923; color:#e2e8f0; border:1px solid rgba(255,255,255,.1); }
+  body.dark .seg button { color:#cbd5e1; }
+  body.dark .seg button.active { background:#3b82f6; color:#fff; }
+  .leaflet-bar { border:0 !important; box-shadow:0 3px 12px rgba(0,0,0,.2) !important; border-radius:12px !important; overflow:hidden; }
+  body.dark .leaflet-bar a { background:#141923 !important; color:#f1f5f9 !important; border-bottom:1px solid #242c3c !important; }
+  body.dark .leaflet-popup-content-wrapper, body.dark .leaflet-popup-tip { background:#141923; color:#f1f5f9; }
+  .toast { position:absolute; top:18px; left:50%; transform:translate(-50%,-8px); z-index:1100; background:#111827; color:#fff; padding:9px 16px; border-radius:999px; font-size:12px; font-weight:700; box-shadow:0 8px 24px rgba(0,0,0,.3); opacity:0; transition:.25s; pointer-events:none; white-space:nowrap; }
+  .toast.show { opacity:1; transform:translate(-50%,0); }
+  .poi { width:100%; height:100%; border-radius:50%; border:2px solid #fff; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,.34); transition:transform .15s ease; }
+  .poi svg { display:block; margin:auto; }
+  .poi:hover { transform:scale(1.18); }
+  .hub-wrap { display:flex; flex-direction:row; align-items:center; gap:7px; width:max-content; }
+  .hub-badge { width:34px; height:34px; flex:none; border-radius:50% 50% 50% 4px; transform:rotate(-45deg); background:#111827; border:2.5px solid #fff; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,.38); }
+  .hub-badge svg { transform:rotate(45deg); display:block; }
+  .hub-label { margin:0; padding:5px 10px; border:1px solid rgba(17,24,39,.1); border-radius:9px; background:rgba(255,255,255,.96); color:#111827; font-size:11px; line-height:1.15; font-weight:800; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.2); }
+  body.dark .hub-label { background:rgba(20,25,35,.95); color:#f8fafc; border-color:rgba(255,255,255,.15); }
+  .stop-pin { width:28px; height:28px; border-radius:50% 50% 50% 3px; transform:rotate(-45deg); background:#ea4335; border:2px solid #fff; color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 3px 8px rgba(0,0,0,.35); }
+  .stop-pin b { transform:rotate(45deg); font-size:11.5px; }
+  .stop-pin.done { background:#188038; }
+  .car-wrap { width:42px; height:42px; display:flex; align-items:center; justify-content:center; position:relative; }
+  .car-wrap::before { content:''; position:absolute; inset:0; border-radius:50%; background:rgba(26,115,232,.25); animation:pulse 1.6s ease-out infinite; }
+  .car-wrap svg { position:relative; filter:drop-shadow(0 3px 4px rgba(0,0,0,.4)); }
+  @keyframes pulse { from { transform:scale(.6); opacity:1; } to { transform:scale(1.6); opacity:0; } }
+  @media (max-width:640px) {
+    .leaflet-bottom.leaflet-right { bottom:8px !important; right:8px !important; }
+    .leaflet-control-zoom { margin:0 !important; }
+    .panel { left:8px; right:52px; bottom:8px; width:auto; max-height:36%; border-radius:14px; }
+    .panel-head { padding:8px 11px; } .title { font-size:13px; } .muted { font-size:10.5px; } .eta { font-size:19px; }
+    body.nav .panel { right:8px; } body.nav .leaflet-bottom.leaflet-right { bottom:40% !important; }
+    .hub-label { font-size:9.5px; padding:3px 7px; } .legend-row { display:none; }
+    .nav-banner { left:8px; right:8px; top:48px; width:auto; border-radius:14px; }
+    .nav-turn { padding:8px 12px; } .nav-dist { font-size:17px; } .nav-arrow { width:28px; height:28px; }
+    .tools { top:8px; right:8px; gap:5px; } .seg button, .fab { padding:5px 10px; font-size:10.5px; }
+    .toast { top:54px; } body.nav .tools { top:140px; } body.nav .seg { position:fixed; top:8px; right:8px; } body.nav .toast { top:140px; }
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="navBanner" class="card nav-banner">
+  <div class="nav-turn">
+    <svg id="navArrow" class="nav-arrow" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l7 8h-4.5v12h-5V10H5z"/></svg>
+    <div><div id="navDist" class="nav-dist"></div><div id="navStreet" class="nav-street"></div></div>
+  </div>
+  <div id="navCtx" class="nav-ctx"></div>
+</div>
+<div class="tools">
+  <div class="seg">
+    <button data-base="map" class="active">Map</button>
+    <button data-base="sat">Satellite</button>
+  </div>
+  <button id="btnFollow" class="fab" style="display:none;">Follow car</button>
+  <button id="btnOverview" class="fab">Overview</button>
+</div>
+<div id="toast" class="toast"></div>
+<div id="panel" class="card panel"></div>
+
+<script>
+const STATIC = __STATIC__;
+const STATE = __STATE__;
+const { roads, places, hub } = STATIC;
+const { stage, batch, legs, totalDist, totalMin, pending, initialDark } = STATE;
+const regionBounds = L.latLngBounds(STATIC.bounds);
+let isMobile = window.innerWidth <= 640;
+
+const map = L.map('map', {
+  zoomControl: false, attributionControl: false, zoomSnap: 0.25, maxZoom: 19,
+  scrollWheelZoom: true, touchZoom: true, doubleClickZoom: true,
+  maxBounds: regionBounds.pad(1.2), maxBoundsViscosity: 0.8
+});
+L.control.zoom({ position: 'bottomright' }).addTo(map);
+map.fitBounds(regionBounds, {
+  paddingTopLeft: isMobile ? [18, 52] : [360, 36],
+  paddingBottomRight: isMobile ? [18, 90] : [60, 50]
+});
+map.setMinZoom(map.getZoom() - 1);
+
+let resizeFrame = null;
+window.addEventListener('resize', () => {
+  if (resizeFrame) cancelAnimationFrame(resizeFrame);
+  resizeFrame = requestAnimationFrame(() => {
+    isMobile = window.innerWidth <= 640;
+    map.invalidateSize({ animate: false, pan: false });
+  });
+});
+
+function vectorBase(style) {
+  try { return L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/' + style }); }
+  catch (e) { return L.layerGroup(); }
+}
+const makers = {
+  map: () => vectorBase(initialDark ? 'dark' : 'liberty'),
+  sat: () => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18 })
+};
+let base = null;
+function setBase(name) {
+  if (base) map.removeLayer(base);
+  try { base = makers[name]().addTo(map); } catch (e) { base = null; }
+}
+
+const connectorLayer = L.layerGroup().addTo(map);
+const casingLayer = L.layerGroup().addTo(map);
+const fillLayer = L.layerGroup().addTo(map);
+const laneLayer = L.layerGroup().addTo(map);
+
+const roadLines = roads.map(r => {
+  const main = r.name && (r.dist > 110 || r.name.includes('St') || r.name.includes('Axis'));
+  const style = { lineCap: 'round', lineJoin: 'round' };
+  const casing = L.polyline(r.pts, { ...style, weight: main ? 6.2 : 3.8, interactive: false }).addTo(casingLayer);
+  const fill = L.polyline(r.pts, { ...style, weight: main ? 4.0 : 2.2 }).addTo(fillLayer);
+  const lane = main ? L.polyline(r.pts, { ...style, weight: 0.9, dashArray: '5, 7', interactive: false }).addTo(laneLayer) : null;
+  if (r.name) fill.bindTooltip(r.name, { sticky: true, direction: 'top' });
+  return { casing, fill, lane, main };
+});
+
+const connectorLines = [];
+places.forEach(p => {
+  if (!p.nearest_pt) return;
+  const isHub = p.kind === 'hub';
+  const line = L.polyline([[p.lat, p.lon], p.nearest_pt], {
+    weight: isHub ? 2.6 : 1.6, dashArray: isHub ? '5, 5' : '3, 4', opacity: isHub ? 0.9 : 0.65, interactive: false
+  }).addTo(connectorLayer);
+  const dot = L.circleMarker(p.nearest_pt, { radius: isHub ? 3.5 : 2.3, weight: 1.2, fillOpacity: 1, interactive: false }).addTo(connectorLayer);
+  connectorLines.push({ line, dot, isHub });
+});
+
+const roadColors = {
+  light: { casing: '#94a3b8', main: '#f8fafc', minor: '#ffffff', lane: '#cbd5e1', conn: '#64748b', hubConn: '#111827' },
+  sat:   { casing: '#0f172a', main: '#334155', minor: '#475569', lane: '#facc15', conn: '#e2e8f0', hubConn: '#facc15' },
+  dark:  { casing: '#070a10', main: '#2a3446', minor: '#1e2636', lane: '#475569', conn: '#64748b', hubConn: '#60a5fa' }
+};
+function paintRoads(mode) {
+  const c = roadColors[mode];
+  roadLines.forEach(r => {
+    r.casing.setStyle({ color: c.casing, opacity: 0.9 });
+    r.fill.setStyle({ color: r.main ? c.main : c.minor, opacity: 0.96 });
+    if (r.lane) r.lane.setStyle({ color: c.lane, opacity: 0.7 });
+  });
+  connectorLines.forEach(cl => {
+    const col = cl.isHub ? c.hubConn : c.conn;
+    cl.line.setStyle({ color: col });
+    cl.dot.setStyle({ color: col, fillColor: '#ffffff' });
+  });
+}
+
+document.body.classList.toggle('dark', initialDark);
+setBase('map');
+paintRoads(initialDark ? 'dark' : 'light');
+setTimeout(() => map.invalidateSize({ animate: false, pan: false }), 120);
+
+document.querySelectorAll('[data-base]').forEach(btn => btn.onclick = () => {
+  const name = btn.dataset.base;
+  setBase(name);
+  paintRoads(name === 'sat' ? 'sat' : (initialDark ? 'dark' : 'light'));
+  document.querySelectorAll('[data-base]').forEach(b => b.classList.toggle('active', b === btn));
+});
+
+const icons = {
+  home:     ['#475569', '<path d="M12 4L4 11h2.5v8h4v-5h3v5h4v-8H20L12 4z"/>', 24, 220],
+  mosque:   ['#16a34a', '<path d="M12 2.5v2.5c3.6 1.3 5.5 3.6 5.5 6.5h-11c0-2.9 1.9-5.2 5.5-6.5zM5 12.5h14v8.5h-5v-4a2 2 0 00-4 0v4H5v-8.5z"/>', 28, 520],
+  landmark: ['#f59e0b', '<path d="M12 2.5l2.9 6.2 6.6.8-4.9 4.5 1.3 6.5L12 17.2 6.1 20.5l1.3-6.5-4.9-4.5 6.6-.8L12 2.5z"/>', 26, 480]
+};
+places.forEach(p => {
+  let html, size, anchor, z;
+  if (p.kind === 'hub') {
+    html = '<div class="hub-wrap"><div class="hub-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M7 2v8a2 2 0 01-1 1.7V22H4V11.7A2 2 0 013 10V2h1v6h1V2h1v6h1zm10 0c3 1 4 4 4 8v3h-3v9h-2V2z"/></svg></div><div class="hub-label">Gad Restaurant</div></div>';
+    size = [155, 36]; anchor = [17, 18]; z = 750;
+  } else {
+    const [color, path, s, zi] = icons[p.kind];
+    const svgS = Math.round(s * 0.60);
+    html = `<div class="poi" style="background:${color}"><svg width="${svgS}" height="${svgS}" viewBox="0 0 24 24" fill="#fff">${path}</svg></div>`;
+    size = [s, s]; anchor = [s / 2, s / 2]; z = zi;
+  }
+  const m = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html, iconSize: size, iconAnchor: anchor }), zIndexOffset: z }).addTo(map);
+  const snapNote = p.nearest_pt ? `<br><small style="color:#6b7280">Snapped to Node #${p.nearest_node}</small>` : '';
+  const info = `<b>${p.name}</b><br><span style="color:#6b7280">${p.type}</span>${snapNote}`;
+  if (p.kind !== 'hub' && p.kind !== 'home') m.bindTooltip(info, { direction: 'top', offset: [0, -10] });
+  m.bindPopup(info);
+});
+
+const $ = id => document.getElementById(id);
+const panel = $('panel');
+const chip = p => `<span class="chip p${p}">${{1:'URGENT',2:'HIGH',3:'NORMAL'}[p] || 'P'+p}</span>`;
+const fmtDist = m => m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.max(0, Math.round(m / 10) * 10) + ' m';
+function showToast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2100); }
+function meters(a, b) { return L.latLng(a).distanceTo(L.latLng(b)); }
+function bearingDeg(p1, p2) { const dy = p2[0] - p1[0], dx = (p2[1] - p1[1]) * Math.cos(p1[0] * Math.PI / 180); return (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360; }
+let overviewBounds = regionBounds;
+const fitPadding = () => ({ paddingTopLeft: isMobile ? [20, 145] : [380, 60], paddingBottomRight: isMobile ? [20, window.innerHeight * 0.42] : [65, 60], maxZoom: 16.5 });
+let follow = false;
+function setFollow(on) { follow = on; $('btnFollow').classList.toggle('active', on); }
+$('btnOverview').onclick = () => { setFollow(false); map.fitBounds(overviewBounds, fitPadding()); };
+
+if (stage === 'idle') {
+  panel.style.display = 'flex';
+  panel.innerHTML = `<div class="panel-head"><div class="title">${pending ? 'Ready for deliveries' : 'Queue is empty'}</div><div class="muted">${pending} pending order(s) • Hub: Gad Restaurant</div></div>`;
+}
+if (stage === 'batch_ready' && batch.length > 0) {
+  panel.style.display = 'flex';
+  panel.innerHTML = `<div class="panel-head"><div class="title">${batch.length} orders ready</div><div class="muted">Press Start Delivery to optimize the route</div></div><div class="stop-list">${batch.map((o, i) => `<div class="stop-row"><div class="s-badge">${i + 1}</div><div class="grow"><div class="name">${o.name}</div><div class="muted">Order #${o.order_id}</div></div>${chip(o.priority)}</div>`).join('')}</div>`;
+  const homes = places.filter(p => batch.some(o => o.name === p.name)).map(p => [p.lat, p.lon]);
+  homes.forEach(pt => L.circleMarker(pt, { radius: 16, color: '#1a73e8', weight: 2.5, fillOpacity: 0.14 }).addTo(map));
+  if (homes.length) { overviewBounds = L.latLngBounds(homes.concat([hub])); map.fitBounds(overviewBounds, fitPadding()); }
+}
+
+if (stage === 'delivering' && legs.length > 0) {
+  const orderLegs = legs.filter(l => !l.is_return);
+  document.body.classList.add('nav');
+  $('navBanner').style.display = 'block';
+  panel.style.display = 'flex';
+  $('btnFollow').style.display = 'block';
+  $('btnFollow').onclick = () => setFollow(!follow);
+  map.on('dragstart', () => setFollow(false));
+
+  panel.innerHTML = `<div class="panel-head"><div class="eta"><span id="etaMin">${totalMin}</span> min<small id="etaDist">${fmtDist(totalDist)} left</small></div><div class="muted" id="etaArrive"></div><div class="progress"><i id="bar"></i></div></div><div class="ctrl-row"><button id="btnPause" class="ctrl-btn">Pause</button><button id="spd1" class="ctrl-btn active">1x</button><button id="spd2" class="ctrl-btn">2x</button><button id="spd3" class="ctrl-btn">3x</button></div><div class="stop-list">${orderLegs.map((l, i) => `<div id="row-${i}" class="stop-row"><div id="badge-${i}" class="s-badge">${i + 1}</div><div class="grow"><div class="name">${l.name}</div><div class="muted">#${l.order_id} • <span id="stat-${i}">${fmtDist(l.dist_m)} • ${l.eta_min} min</span>${l.has_snap ? ' • Snap' : ''}</div></div>${chip(l.priority)}</div>`).join('')}</div><div class="legend-row"><span><i style="background:#1a73e8"></i>Route</span><span><i style="background:#f29900"></i>Snap</span><span><i style="background:#9aa0a6"></i>Driven</span></div>`;
+
+  const arrive = new Date(Date.now() + totalMin * 60000);
+  $('etaArrive').textContent = 'Trip ends about ' + arrive.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+  const key = p => p[0].toFixed(5) + ',' + p[1].toFixed(5);
+  const edgeName = {}, degree = {};
+  roads.forEach(r => { for (let i = 0; i < r.pts.length - 1; i++) { const a = key(r.pts[i]), b = key(r.pts[i + 1]); edgeName[a + '|' + b] = edgeName[b + '|' + a] = r.name; degree[a] = (degree[a] || 0) + 1; degree[b] = (degree[b] || 0) + 1; } });
+  const nameOf = (a, b) => edgeName[key(a) + '|' + key(b)] || '';
+
+  function maneuversOf(pts) {
+    const out = []; let along = 0;
+    for (let i = 1; i < pts.length - 1; i++) {
+      along += meters(pts[i - 1], pts[i]);
+      const turn = ((bearingDeg(pts[i], pts[i + 1]) - bearingDeg(pts[i - 1], pts[i]) + 540) % 360) - 180;
+      const junction = (degree[key(pts[i])] || 0) >= 3;
+      if (Math.abs(turn) > 60 || (junction && Math.abs(turn) > 35)) out.push({ at: along, turn, street: nameOf(pts[i], pts[i + 1]) });
+    }
+    return out;
+  }
+
+  const allPts = [hub];
+  legs.forEach(leg => {
+    leg.road_coords.forEach(pt => allPts.push(pt));
+    if (leg.dest) allPts.push(leg.dest);
+    if (leg.road_coords.length >= 2) L.polyline(leg.road_coords, { color: leg.is_return ? '#5f6368' : '#1a73e8', weight: 5, opacity: 0.75, dashArray: leg.is_return ? '2, 9' : null, interactive: false }).addTo(map);
+  });
+  overviewBounds = L.latLngBounds(allPts);
+  map.fitBounds(overviewBounds, fitPadding());
+
+  const casing = L.polyline([], { color: '#fff', weight: 10, opacity: 0.95, interactive: false }).addTo(map);
+  const active = L.polyline([], { color: '#1a73e8', weight: 6.5, opacity: 1, interactive: false }).addTo(map);
+  const driven = L.polyline([], { color: '#9aa0a6', weight: 4.5, opacity: 1, interactive: false }).addTo(map);
+
+  const firstRoadPt = legs[0].road_coords[0] || hub;
+  const hubHasSnap = (Math.abs(hub[0] - firstRoadPt[0]) > 1e-5 || Math.abs(hub[1] - firstRoadPt[1]) > 1e-5);
+  if (hubHasSnap) {
+    L.polyline([hub, firstRoadPt], { color: '#f29900', weight: 3, dashArray: '3, 6' }).addTo(map);
+    L.circleMarker(firstRoadPt, { radius: 4.5, color: '#f29900', weight: 2.5, fillColor: '#fff', fillOpacity: 1 }).addTo(map).bindTooltip('Gad Restaurant Nearest Node', { direction: 'top' });
+  }
+
+  let n = 0;
+  legs.forEach((leg, i) => {
+    if (leg.is_return || !leg.dest) return;
+    n++;
+    if (leg.has_snap && leg.inter_pt) {
+      L.polyline([leg.inter_pt, leg.dest], { color: '#f29900', weight: 3, dashArray: '3, 6' }).addTo(map);
+      L.circleMarker(leg.inter_pt, { radius: 4.5, color: '#f29900', weight: 2.5, fillColor: '#fff', fillOpacity: 1 }).addTo(map).bindTooltip(`Nearest Intersection (#${leg.to_node})`, { direction: 'top' });
+    }
+    const icon = L.divIcon({ className: '', html: `<div id="pin-${i}" class="stop-pin"><b>${n}</b></div>`, iconSize: [28, 28], iconAnchor: [14, 34] });
+    const snapTxt = leg.has_snap ? `Nearest Intersection #${leg.to_node} → Home` : `At Intersection #${leg.to_node}`;
+    L.marker(leg.dest, { icon, zIndexOffset: 650 }).addTo(map).bindPopup(`<b>Stop #${n} — Order #${leg.order_id}</b><br>${leg.name}<br><small>${snapTxt}</small>`);
+  });
+
+  const carSvg = `<div class="car-wrap"><svg id="carRot" width="22" height="34" viewBox="0 0 26 40"><rect x="3" y="2" width="20" height="36" rx="8" fill="#111827" stroke="#fff" stroke-width="2"/><path d="M6.5 13q6.5-4 13 0l-1.5 5h-10z" fill="#8ab4f8"/><rect x="7.5" y="28" width="11" height="4" rx="1.5" fill="#8ab4f8"/><circle cx="8" cy="5.5" r="1.6" fill="#fde293"/><circle cx="18" cy="5.5" r="1.6" fill="#fde293"/></svg></div>`;
+  const startPt = hubHasSnap ? hub : firstRoadPt;
+  const car = L.marker(startPt, { icon: L.divIcon({ className: '', html: carSvg, iconSize: [42, 42], iconAnchor: [21, 21] }), zIndexOffset: 1000 }).addTo(map);
+
+  const timeline = [];
+  let roadTotal = 0, legAlong = 0;
+  function pushSegment(p1, p2, legIdx, phase, arrivedLast) {
+    const dist = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+    const steps = Math.max(2, Math.min(20, Math.ceil(dist / 0.00008)));
+    const angle = bearingDeg(p1, p2);
+    const len = phase === 'road' ? meters(p1, p2) : 0;
+    const legBefore = phase === 'road' ? legAlong : 0;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      timeline.push({ latlng: [p1[0] + t * (p2[0] - p1[0]), p1[1] + t * (p2[1] - p1[1])], angle, legIdx, phase, along: legBefore + t * len, total: roadTotal + t * len, arrived: s === steps && arrivedLast });
+    }
+    roadTotal += len; legAlong += len;
+  }
+
+  if (hubHasSnap) pushSegment(hub, firstRoadPt, 0, 'hub_out', false);
+  legs.forEach((leg, legIdx) => {
+    const pts = leg.road_coords; legAlong = 0; leg.maneuvers = maneuversOf(pts);
+    for (let i = 0; i < pts.length - 1; i++) pushSegment(pts[i], pts[i + 1], legIdx, 'road', i === pts.length - 2 && !leg.has_snap);
+    leg.len = legAlong;
+    if (leg.has_snap && leg.inter_pt && leg.dest) {
+      pushSegment(leg.inter_pt, leg.dest, legIdx, 'snap_in', !leg.is_return);
+      if (legIdx < legs.length - 1) pushSegment(leg.dest, leg.inter_pt, legIdx, 'snap_out', false);
+    } else if (pts.length === 1) pushSegment(pts[0], pts[0], legIdx, 'road', !leg.is_return);
+  });
+
+  let activeLeg = -1, activePhase = '', frameIdx = 0, pauseTicks = 0, isPaused = false, speed = 1, timer = null;
+  $('btnPause').onclick = () => { isPaused = !isPaused; $('btnPause').textContent = isPaused ? 'Resume' : 'Pause'; };
+  [1, 2, 3].forEach(v => $('spd' + v).onclick = () => { speed = v; [1, 2, 3].forEach(x => $('spd' + x).classList.toggle('active', x === v)); startLoop(); });
+
+  function setBanner(dist, street, turn, ctx) { $('navDist').textContent = dist; $('navStreet').textContent = street; $('navCtx').textContent = ctx; $('navArrow').style.transform = `rotate(${turn}deg)`; }
+
+  function tick() {
+    if (isPaused) return;
+    if (pauseTicks > 0) { pauseTicks--; return; }
+    if (frameIdx >= timeline.length) {
+      clearInterval(timer);
+      setBanner('Trip complete', 'Returned to Gad Restaurant', 0, `All ${orderLegs.length} orders delivered`);
+      $('etaMin').textContent = '0'; $('etaDist').textContent = 'arrived'; $('bar').style.width = '100%';
+      showToast('Back at Gad Restaurant — Ready for next batch');
+      return;
+    }
+    const f = timeline[frameIdx], leg = legs[f.legIdx];
+    if (f.legIdx !== activeLeg || f.phase !== activePhase) {
+      if (f.legIdx !== activeLeg) { casing.setLatLngs(leg.road_coords); active.setLatLngs(leg.road_coords); active.setStyle({ color: leg.is_return ? '#5f6368' : '#1a73e8' }); }
+      activeLeg = f.legIdx; activePhase = f.phase;
+      if (!leg.is_return) { const row = $('row-' + activeLeg); if (row && !row.classList.contains('done')) { row.classList.add('active'); $('stat-' + activeLeg).textContent = 'In progress'; row.scrollIntoView({ block: 'nearest' }); } }
+    }
+    const ctx = leg.is_return ? 'Returning to hub' : `Stop ${f.legIdx + 1} of ${orderLegs.length} • Order #${leg.order_id}`;
+    if (f.phase === 'hub_out') setBanner('Departing Hub', 'Gad Restaurant → Road Network', 0, ctx);
+    else if (f.phase === 'snap_in') setBanner('Last mile', 'Nearest Node → ' + (leg.is_return ? 'Gad Restaurant' : leg.name), 0, ctx);
+    else if (f.phase === 'snap_out') setBanner('Head back', 'Returning to the road network', 180, ctx);
+    else {
+      const next = leg.maneuvers.find(m => m.at > f.along + 1);
+      if (next) { const side = next.turn > 0 ? 'right' : 'left'; const verb = Math.abs(next.turn) > 150 ? 'Make a U-turn' : 'Turn ' + side; setBanner(fmtDist(next.at - f.along), verb + (next.street ? ' onto ' + next.street : ''), Math.max(-135, Math.min(135, next.turn)), ctx); }
+      else setBanner(fmtDist(leg.len - f.along), 'Continue to ' + (leg.is_return ? 'Gad Restaurant' : leg.name), 0, ctx);
+    }
+    car.setLatLng(f.latlng);
+    $('carRot').style.transform = `rotate(${f.angle}deg)`;
+    if (follow) map.setView(f.latlng, Math.max(map.getZoom(), 17), { animate: false });
+    if (f.phase === 'road') {
+      if (!driven.ring || driven.legIdx !== f.legIdx) { driven.ring = []; driven.legIdx = f.legIdx; (driven.rings = driven.rings || []).push(driven.ring); }
+      driven.ring.push(f.latlng); driven.setLatLngs(driven.rings);
+      const frac = roadTotalAll ? f.total / roadTotalAll : 1;
+      $('bar').style.width = (frac * 100).toFixed(1) + '%'; $('etaDist').textContent = fmtDist(totalDist * (1 - frac)) + ' left'; $('etaMin').textContent = (totalMin * (1 - frac)).toFixed(1);
+    }
+    if (f.arrived && !leg.is_return) {
+      const pin = $('pin-' + f.legIdx); if (pin) { pin.classList.add('done'); pin.innerHTML = '<b>&#10003;</b>'; }
+      const row = $('row-' + f.legIdx); if (row) { row.classList.remove('active'); row.classList.add('done'); $('badge-' + f.legIdx).innerHTML = '&#10003;'; $('stat-' + f.legIdx).textContent = 'Delivered'; }
+      showToast(`Order #${leg.order_id} delivered`); pauseTicks = 20;
+    }
+    frameIdx++;
+  }
+  const roadTotalAll = roadTotal;
+  function startLoop() { if (timer) clearInterval(timer); timer = setInterval(tick, Math.max(10, Math.round(30 / speed))); }
+  startLoop();
+}
+</script>
+</body>
+</html>
+"""
+
+
+def render_navigation_map(static_map_json, stage, batch, plan, legs_payload, pending_count, dark_mode):
+    state_payload = {
+        "stage": stage,
+        "batch": [{"order_id": o["order_id"], "priority": o["priority"], "name": o["name"]} for o in (batch or [])],
+        "legs": legs_payload or [],
+        "totalDist": round(plan["total_distance"], 0) if plan else 0,
+        "totalMin": round(plan["total_time"] / 60.0, 1) if plan else 0,
+        "pending": pending_count,
+        "initialDark": dark_mode,
+    }
+    state_json = json.dumps(state_payload, separators=(",", ":")).replace("</", "<\\/")
+    html_out = MAP_TEMPLATE.replace("__STATIC__", static_map_json).replace("__STATE__", state_json)
+    components.html(html_out, height=600, scrolling=False)
+
+
+@st.dialog("New Delivery Order", width="small")
+def add_order_dialog(customer_homes):
+    components.html(
+        """<script>
+        (function() {
+          const doc = window.parent.document;
+          const applyBlack = () => {
+            doc.querySelectorAll('[data-testid="stDialog"] h2, [role="dialog"] h2, [data-testid="stDialog"] [data-testid="stWidgetLabel"], [data-testid="stDialog"] [data-testid="stWidgetLabel"] *').forEach(el => {
+              el.style.setProperty('color', '#111827', 'important');
+              el.style.setProperty('-webkit-text-fill-color', '#111827', 'important');
+            });
+          };
+          applyBlack();
+          setTimeout(applyBlack, 50);
+          setTimeout(applyBlack, 200);
+        })();
+        </script>""",
+        height=0,
+        scrolling=False,
+    )
+    selected_home = st.selectbox("Customer Home Address", customer_homes)
+    priority_map = {"Priority 1 — Urgent": 1, "Priority 2 — High": 2, "Priority 3 — Normal": 3}
+    selected_prio = st.selectbox("Priority Level", list(priority_map.keys()))
+
+    if st.button("Confirm Order", type="primary", use_container_width=True):
+        orders, wrapped = get_orders_cached()
+        next_id = max([o["order_id"] for o in orders], default=100) + 1
+        manager = OrderManager()
+        manager.add_order({"order_id": next_id, "name": selected_home, "priority": priority_map[selected_prio]})
+        write_orders_file(orders + [manager.big_orders_dict[next_id]], wrapped)
+        if st.session_state.view == "live":
+            st.toast(f"Order #{next_id} added to queue.")
+            st.rerun()
+        else:
+            st.session_state.pending_toast = f"Order #{next_id} added to queue."
+            st.rerun(scope="app")
+
+
+@st.fragment
+def add_order_trigger(customer_homes, label="+ Add"):
+    if st.button(label, use_container_width=True):
+        add_order_dialog(customer_homes)
+
+
+(
+    nodes, raw_graph, road_graph, get_dist,
+    customer_homes, hub_coords, static_map_json
+) = load_city_engine()
+
+if "session_initialized" not in st.session_state:
+    reset_stale_in_progress_orders()
+    st.session_state.session_initialized = True
+
+for key, default in [
+    ("view", "live"), ("stage", "idle"), ("batch", []),
+    ("plan", None), ("route", None), ("legs_payload", None),
+    ("pending_toast", None),
+    ("dark_mode", st.query_params.get("theme", "light") == "dark")
+]:
+    if key not in st.session_state:
+        st.session_state[key] = default
+
+if st.session_state.pending_toast:
+    st.toast(st.session_state.pending_toast)
+    st.session_state.pending_toast = None
+
+orders_list, _ = get_orders_cached()
+stage = st.session_state.stage
+is_live = (st.session_state.view == "live")
+dark = st.session_state.dark_mode
+pending_count = len([o for o in orders_list if (o.get("status") or "pending") == "pending"])
+
+bg_live    = "#0f131a" if dark else "#ffffff"
+bg_orders  = "#0b0e14" if dark else "#f4f6f8"
+card_bg    = "#141923" if dark else "#ffffff"
+th_bg      = "#1c2433" if dark else "#eef2f6"
+th_border  = "#2d3a4f" if dark else "#cbd5e1"
+text_main  = "#f8fafc" if dark else "#111827"
+text_sub   = "#94a3b8" if dark else "#475569"
+btn_bg     = "#1e2533" if dark else "#f1f3f4"
+btn_hov    = "#2a3446" if dark else "#e4e7ea"
+pri_bg     = "#3b82f6" if dark else "#111827"
+pri_hov    = "#2563eb" if dark else "#000000"
+border_c   = "#242c3c" if dark else "#e2e8f0"
+input_bd   = "#2d3748" if dark else "#cbd5e1"
+
+st.markdown(f"""
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap');
+  html, body, [class*="css"] {{ font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }}
+  #MainMenu, footer, header, [data-testid="stToolbar"] {{ visibility: hidden; display: none; }}
+  div[data-testid="stElementContainer"]:has(style) {{ display: none !important; }}
+
+  html, body, [data-testid="stAppViewContainer"], .stApp, [data-testid="stMain"] {{
+    width: 100% !important; overflow-x: hidden !important;
+    {"height: 100dvh !important; max-height: 100dvh !important; overflow-y: hidden !important;" if is_live else "min-height: 100dvh !important; overflow-y: auto !important;"}
+  }}
+  .stApp {{ background: {bg_live if is_live else bg_orders} !important; color: {text_main} !important; }}
+
+  [data-testid="stMainBlockContainer"], .block-container {{
+    padding: {"0.55rem 0 0 0" if is_live else "1.1rem 1.5rem 1.5rem 1.5rem"} !important;
+    max-width: 100% !important; width: 100% !important; margin: 0 !important; overflow-x: hidden !important;
+    {"height: 100dvh !important; max-height: 100dvh !important; overflow-y: hidden !important; display: flex !important; flex-direction: column !important;" if is_live else "height: auto !important;"}
+  }}
+  .block-container > div[data-testid="stVerticalBlock"] {{
+    {"flex: 1 1 auto !important; height: 100% !important; width: 100% !important; min-height: 0 !important; display: flex !important; flex-direction: column !important; gap: 0.55rem !important;" if is_live else "gap: 0.85rem !important;"}
+  }}
+
+  {"[data-testid='stHorizontalBlock'] { flex: 0 0 auto !important; width: 100% !important; padding: 0 1rem; gap: 0.65rem !important; align-items: center !important; } [data-testid='stColumn'] [data-testid='stHorizontalBlock'] { padding: 0; gap: 0.5rem !important; }" if is_live else ""}
+  {"div[data-testid='stElementContainer']:has(iframe) { flex: 1 1 0 !important; width: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; display: flex !important; flex-direction: column !important; }" if is_live else ""}
+  {"div[data-testid='stElementContainer']:has(iframe) > iframe { flex: 1 1 auto !important; width: 100% !important; height: 100% !important; min-height: 0 !important; display: block !important; border: none !important; }" if is_live else ""}
+
+  @media (max-width: 640px) {{
+    .block-container {{ padding: {"0.6rem 0 0 0" if is_live else "0.95rem 0.9rem 1.2rem 0.9rem"} !important; }}
+    {"[data-testid='stHorizontalBlock'] { flex-direction: row !important; flex-wrap: wrap !important; row-gap: 0.65rem !important; column-gap: 0.45rem !important; padding: 0 0.65rem 0.15rem 0.65rem !important; } [data-testid='stColumn'] { min-width: 0 !important; flex: 1 1 0 !important; width: auto !important; } [data-testid='stColumn']:first-child { flex-basis: 100% !important; margin-bottom: 0.15rem !important; } [data-testid='stColumn']:nth-child(2) { flex-basis: 100% !important; } [data-testid='stColumn'] [data-testid='stColumn']:first-child, [data-testid='stColumn'] [data-testid='stColumn']:nth-child(2) { flex-basis: 0 !important; margin-bottom: 0 !important; }" if is_live else ""}
+    {"div.stButton > button { padding: 0.3rem 0.45rem !important; min-height: 36px !important; } div.stButton > button p { font-size: 0.76rem !important; }" if is_live else ""}
+  }}
+
+  label, p {{ color: {text_main} !important; }}
+
+  div[data-testid="stToast"],
+  div[data-testid="stToastContainer"] div[data-testid="stToast"] {{
+    background-color: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25) !important;
+  }}
+  div[data-testid="stToast"] * {{
+    color: #111827 !important;
+    font-weight: 600 !important;
+  }}
+
+  div[data-testid="stAlert"],
+  div[data-testid="stAlertContainer"] {{
+    background-color: #fef3c7 !important;
+    border: 1px solid #f59e0b !important;
+    border-radius: 12px !important;
+  }}
+  div[data-testid="stAlert"] *,
+  div[data-testid="stAlertContainer"] * {{
+    color: #111827 !important;
+    font-weight: 600 !important;
+  }}
+
+  /* Force crisp black text across dialog title & labels in Light and Dark mode */
+  div[role="dialog"] > div,
+  div[data-testid="stDialog"] > div > div {{
+    background-color: #ffffff !important;
+    color: #111827 !important;
+    border-radius: 16px !important;
+  }}
+  div[role="dialog"] h1, div[role="dialog"] h2, div[role="dialog"] h3,
+  div[role="dialog"] h4, div[role="dialog"] h5, div[role="dialog"] h6,
+  div[role="dialog"] label, div[role="dialog"] p, div[role="dialog"] span,
+  div[data-testid="stDialog"] h2,
+  div[data-testid="stDialog"] [data-testid="stWidgetLabel"],
+  div[data-testid="stDialog"] [data-testid="stWidgetLabel"] * {{
+    color: #111827 !important;
+    -webkit-text-fill-color: #111827 !important;
+  }}
+  div[role="dialog"] button[kind="primary"],
+  div[role="dialog"] button[kind="primary"] * {{
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+  }}
+
+  div[data-baseweb="input"] > div, div[data-baseweb="base-input"], div[data-baseweb="select"] > div {{
+    background-color: #ffffff !important; border-color: {input_bd} !important; border-radius: 12px !important; color: #111827 !important;
+  }}
+  div[data-baseweb="input"] input, div[data-baseweb="select"] input {{
+    background-color: #ffffff !important; color: #111827 !important; -webkit-text-fill-color: #111827 !important; caret-color: #111827 !important;
+  }}
+  div[data-baseweb="input"] input::placeholder {{ color: #6b7280 !important; -webkit-text-fill-color: #6b7280 !important; }}
+
+  div.stButton > button {{
+    border-radius: 999px !important; font-weight: 700 !important; min-height: 38px !important; padding: 0.35rem 0.6rem !important;
+    background: {btn_bg} !important; color: {text_main} !important; border: 1px solid {border_c} !important;
+    transition: all 0.15s ease !important; white-space: nowrap; overflow: hidden;
+  }}
+  div.stButton > button p {{ color: inherit !important; font-weight: 700; font-size: clamp(0.7rem, 0.95vw, 0.82rem) !important; overflow: hidden; text-overflow: ellipsis; }}
+  div.stButton > button:hover {{ background: {btn_hov} !important; transform: translateY(-1px); }}
+  div.stButton > button[kind="primary"] {{ background: {pri_bg} !important; color: #ffffff !important; border-color: transparent !important; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22); }}
+  div.stButton > button[kind="primary"]:hover {{ background: {pri_hov} !important; }}
+  div.stButton > button:disabled {{ opacity: 0.45; box-shadow: none; }}
+
+  div.stFormSubmitButton > button {{ border-radius: 999px !important; min-height: 38px !important; background: {pri_bg} !important; border: none !important; }}
+  div.stFormSubmitButton > button p {{ color: #ffffff !important; font-weight: 700; }}
+
+  .st-key-orders_header [data-testid="stHorizontalBlock"] {{ gap: 0.65rem !important; align-items: center !important; }}
+  .st-key-order_actions [data-testid="stHorizontalBlock"], [data-testid="stForm"] [data-testid="stHorizontalBlock"] {{ flex-wrap: nowrap !important; gap: 0.65rem !important; align-items: flex-end !important; }}
+  .st-key-order_actions [data-testid="stColumn"], [data-testid="stForm"] [data-testid="stColumn"] {{ min-width: 0 !important; }}
+  [data-testid="stForm"] [data-testid="stColumn"]:last-child {{ flex: 0 0 120px !important; }}
+
+  @media (max-width: 640px) {{
+    .st-key-orders_header [data-testid="stHorizontalBlock"] {{ flex-direction: row !important; flex-wrap: wrap !important; row-gap: 0.85rem !important; column-gap: 0.5rem !important; }}
+    .st-key-orders_header [data-testid="stColumn"] {{ min-width: 0 !important; flex: 1 1 0 !important; width: auto !important; }}
+    .st-key-orders_header [data-testid="stColumn"]:first-child {{ flex-basis: 100% !important; margin-bottom: 0.3rem !important; }}
+    .st-key-order_actions [data-testid="stHorizontalBlock"] {{ flex-wrap: wrap !important; gap: 0.5rem !important; }}
+    .st-key-order_actions [data-testid="stColumn"] {{ flex: 1 1 46% !important; width: auto !important; }}
+    [data-testid="stForm"] [data-testid="stColumn"]:first-child {{ flex: 1 1 0 !important; width: auto !important; }}
+    [data-testid="stForm"] [data-testid="stColumn"]:last-child {{ flex: 0 0 92px !important; }}
+    .kpis {{ gap: 8px; }} .kpi {{ padding: 10px 12px; }} .kpi b {{ font-size: 1.25rem; }}
+    .orders th, .orders td {{ padding: 9px 8px; font-size: 0.76rem; }}
+  }}
+
+  [data-testid="stHorizontalBlock"] [data-testid="stMarkdownContainer"] {{ margin: 0 !important; padding: 0 !important; display: flex; align-items: center; overflow: visible !important; }}
+  .top-brand {{ display: flex; align-items: center; min-height: 38px; margin: 0; padding: 0 4px 0 6px; font-size: 1.08rem; font-weight: 800; color: {text_main}; line-height: 1.2; letter-spacing: -0.03em; white-space: nowrap; overflow: visible; }}
+  @media (max-width: 640px) {{
+    .top-brand {{ justify-content: center; width: 100%; min-height: 28px; font-size: 1rem; padding: 0; }}
+    .queue {{ font-size: 0.64rem; padding: 3px 8px; margin-left: 6px; }}
+  }}
+  .top-dot {{ display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #3b82f6; box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.22); margin-right: 10px; flex: none; }}
+  .queue {{ font-size: 0.72rem; font-weight: 700; color: #3b82f6; background: rgba(59, 130, 246, 0.14); padding: 3px 9px; border-radius: 999px; margin-left: 8px; flex: none; }}
+
+  .kpis {{ display: flex; gap: 12px; margin-bottom: 0.5rem; }}
+  .kpi {{ flex: 1; background: {card_bg}; border: 1px solid {border_c}; border-radius: 16px; padding: 12px 16px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }}
+  .kpi b {{ display: block; font-size: 1.5rem; color: {text_main}; }}
+  .kpi span {{ font-size: 0.78rem; color: {text_sub}; font-weight: 600; }}
+
+  .orders {{ margin-bottom: 0.75rem; max-height: 430px; overflow-y: auto; overflow-x: auto; background: {card_bg}; border: 1px solid {border_c}; border-radius: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }}
+  .orders table {{ width: 100%; border-collapse: collapse; margin: 0; }}
+  .orders th {{ position: sticky; top: 0; z-index: 2; background: {th_bg}; text-align: left; font-size: 0.73rem; font-weight: 800; letter-spacing: 0.05em; color: {text_sub}; text-transform: uppercase; padding: 12px 14px; border: none; border-bottom: 2px solid {th_border}; }}
+  .orders td {{ padding: 11px 14px; font-size: 0.85rem; color: {text_main}; border: none; border-bottom: 1px solid {border_c}; }}
+  .orders tr:hover td {{ background: {"rgba(255,255,255,0.03)" if dark else "#f8fafd"}; }}
+  .tag {{ font-size: 0.72rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; white-space: nowrap; background: #eef0f3; color: #374151; }}
+  .p1 {{ background: #fce8e6; color: #c5221f; }} .p2 {{ background: #fef0d6; color: #a35200; }}
+  .p3, .delivered {{ background: #e6f4ea; color: #137333; }}
+  .pending {{ background: #fef7e0; color: #8a6100; }} .in-progress {{ background: #e8f0fe; color: #1967d2; }}
+</style>
+""", unsafe_allow_html=True)
+
+
+def render_orders_table(rows):
+    base_cols = ["order_id", "name", "priority", "status"]
+    cols = base_cols + [k for k in dict.fromkeys(k for r in rows for k in r) if k not in base_cols]
+
+    def cell(col, value):
+        text = html.escape(str("" if value is None else value))
+        if col == "priority":
+            label = {1: "Urgent", 2: "High", 3: "Normal"}.get(value, text)
+            return f'<span class="tag p{text}">{label}</span>'
+        if col == "status":
+            text = text or "pending"
+            return f'<span class="tag {text.replace(" ", "-")}">{text}</span>'
+        return text
+
+    head = "".join(f"<th>{html.escape(c.replace('_', ' '))}</th>" for c in cols)
+    body = "".join(
+        "<tr>" + "".join(f"<td>{cell(c, r.get(c))}</td>" for c in cols) + "</tr>" for r in rows
+    ) or f'<tr><td colspan="{len(cols)}">No orders to show.</td></tr>'
+    st.markdown(f'<div class="orders"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>',
+                unsafe_allow_html=True)
+
+
+# ==========================================================
+# VIEW 1: LIVE DISPATCH MAP
+# ==========================================================
+if is_live:
+    c_brand, c_act, c_ord, c_add, c_theme = st.columns(
+        [1.9, 2.2, 0.8, 0.8, 0.75], gap="small", vertical_alignment="center"
+    )
+
+    with c_brand:
+        st.markdown(
+            f'<div class="top-brand"><span class="top-dot"></span>City Navigator'
+            f'<span class="queue">{pending_count} in queue</span></div>',
+            unsafe_allow_html=True,
+        )
+
+    with c_act:
+        if stage == "idle":
+            if st.button("Receive 5 Orders", type="primary", use_container_width=True, disabled=(pending_count == 0)):
+                batch = get_next_pending_batch(5)
+                if batch:
+                    st.session_state.batch = batch
+                    st.session_state.stage = "batch_ready"
+                    st.rerun()
+        elif stage == "batch_ready":
+            b_go, b_rel = st.columns([1.85, 1], gap="small")
+            with b_go:
+                if st.button("Start Delivery", type="primary", use_container_width=True):
+                    with st.spinner("Optimizing (MST + LP + Dijkstra)..."):
+                        plan = plan_delivery_order(
+                            st.session_state.batch, get_dist,
+                            landmarks_path=str(LANDMARKS_PATH),
+                            speed_mps=SPEED_MPS, return_to_start=True,
+                        )
+                        route = route_delivery_stops(road_graph, plan["start_stop"], plan["route_stops"])
+                        legs_payload = build_full_trip_legs(nodes, raw_graph, route, plan, hub_coords)
+                    start_delivery_batch([o["order_id"] for o in st.session_state.batch])
+                    st.session_state.plan = plan
+                    st.session_state.route = route
+                    st.session_state.legs_payload = legs_payload
+                    st.session_state.stage = "delivering"
+                    st.rerun()
+            with b_rel:
+                if st.button("Release", use_container_width=True):
+                    st.session_state.batch = []
+                    st.session_state.stage = "idle"
+                    st.rerun()
+        elif stage == "delivering":
+            if st.button("Complete Trip & Next Batch", type="primary", use_container_width=True):
+                complete_delivery_batch([o["order_id"] for o in st.session_state.batch])
+                st.session_state.batch = []
+                st.session_state.plan = None
+                st.session_state.route = None
+                st.session_state.legs_payload = None
+                st.session_state.stage = "idle"
+                st.session_state.pending_toast = "Batch marked as Delivered."
+                st.rerun()
+
+    with c_ord:
+        if st.button("Orders", use_container_width=True):
+            st.session_state.view = "orders"
+            st.rerun()
+
+    with c_add:
+        add_order_trigger(customer_homes, label="+ Add")
+
+    with c_theme:
+        if st.button("Light" if dark else "Night", use_container_width=True):
+            toggle_theme()
+
+    render_navigation_map(
+        static_map_json,
+        stage=stage,
+        batch=st.session_state.batch,
+        plan=st.session_state.plan,
+        legs_payload=st.session_state.legs_payload,
+        pending_count=pending_count,
+        dark_mode=dark,
+    )
+
+else:
+    # ==========================================================
+    # VIEW 2: ORDER MANAGEMENT (BST)
+    # ==========================================================
+    h1, h2, h3, h4 = st.container(key="orders_header").columns(
+        [3.0, 1.0, 1.0, 0.8], gap="small", vertical_alignment="center"
+    )
+    with h1:
+        st.markdown('<div class="top-brand" style="font-size:1.22rem;">Order Management (BST)</div>', unsafe_allow_html=True)
+    with h2:
+        add_order_trigger(customer_homes, label="+ Add Order")
+    with h3:
+        if st.button("Back to Map", type="primary", use_container_width=True):
+            st.session_state.view = "live"
+            st.rerun()
+    with h4:
+        if st.button("Light" if dark else "Night", use_container_width=True):
+            toggle_theme()
+
+    counts = {s: sum((o.get("status") or "pending") == s for o in orders_list)
+              for s in ("pending", "in progress", "delivered")}
+    st.markdown(
+        '<div class="kpis">' + "".join(
+            f'<div class="kpi"><b>{n}</b><span>{s.title()}</span></div>' for s, n in counts.items()
+        ) + "</div>",
+        unsafe_allow_html=True,
+    )
+
+    order_table = BinarySearchST()
+    for o in orders_list:
+        order_table.put(o["order_id"], o)
+    all_orders = [order_table.get(k) for k in order_table.keys()]
+
+    sort_by = st.radio("Display Order", ["Order ID (BST)", "Priority"], horizontal=True)
+
+    with st.form("order_search", border=False):
+        s1, s2 = st.columns([4, 1], vertical_alignment="bottom")
+        with s1:
+            search_q = st.text_input("Search by Order ID (BST)", placeholder="e.g. 101").strip()
+        with s2:
+            st.form_submit_button("Search", use_container_width=True)
+
+    if search_q.isdigit():
+        found = order_table.get(int(search_q))
+        displayed = [found] if found else []
+        if not found:
+            st.warning(f"Order #{search_q} not found.")
+    else:
+        if search_q:
+            st.warning("Order ID must be a number.")
+        displayed = all_orders
+        if sort_by == "Priority":
+            displayed = sorted(displayed, key=lambda o: (o["priority"], o["order_id"]))
+
+    render_orders_table(displayed)
+
+    if orders_list:
+        all_ids = order_table.keys()
+        e1, e2, e3, e4 = st.container(key="order_actions").columns(
+            [1, 1.4, 1, 1], vertical_alignment="bottom")
+        with e1:
+            sel_id = st.selectbox("Order ID", all_ids)
+        sel_order = order_table.get(sel_id)
+        statuses = ["pending", "in progress", "delivered"]
+        cur_status = sel_order.get("status", "pending")
+        with e2:
+            new_status = st.selectbox("Status", statuses, index=statuses.index(cur_status) if cur_status in statuses else 0)
+        with e3:
+            if st.button("Update Status", type="primary", use_container_width=True):
+                update_order_status(sel_id, new_status)
+                st.session_state.pending_toast = f"Order #{sel_id} updated to {new_status}."
+                st.rerun()
+        with e4:
+            if st.button("Cancel Order", use_container_width=True):
+                delete_order(sel_id)
+                st.session_state.pending_toast = f"Order #{sel_id} cancelled."
+                st.rerun()

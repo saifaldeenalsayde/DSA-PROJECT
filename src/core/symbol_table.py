@@ -202,4 +202,3 @@ class BinarySearchST:
             result.append(self.keys_list[hi_idx])
 
         return result
-
