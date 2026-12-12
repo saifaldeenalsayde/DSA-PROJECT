@@ -714,7 +714,7 @@ def render_navigation_map(static_map_json, stage, batch, plan, legs_payload, pen
     components.html(html_out, height=600, scrolling=False)
 
 
-@st.dialog("New Delivery Order")
+@st.dialog("New Delivery Order", width="small")
 def add_order_dialog(customer_homes):
     selected_home = st.selectbox("Customer Home Address", customer_homes)
     priority_map = {"Priority 1 — Urgent": 1, "Priority 2 — High": 2, "Priority 3 — Normal": 3}
@@ -727,11 +727,9 @@ def add_order_dialog(customer_homes):
         manager.add_order({"order_id": next_id, "name": selected_home, "priority": priority_map[selected_prio]})
         write_orders_file(orders + [manager.big_orders_dict[next_id]], wrapped)
         if st.session_state.view == "live":
-            # Fragment rerun: closes dialog & shows toast WITHOUT reloading the map
             st.toast(f"Order #{next_id} added to queue.")
             st.rerun()
         else:
-            # On Orders page: refresh table to show the new order
             st.session_state.pending_toast = f"Order #{next_id} added to queue."
             st.rerun(scope="app")
 
@@ -742,7 +740,6 @@ def add_order_trigger(customer_homes, label="+ Add"):
         add_order_dialog(customer_homes)
 
 
-# Load engine & static map JSON ONCE per server session
 (
     nodes, raw_graph, road_graph, get_dist,
     customer_homes, hub_coords, static_map_json
@@ -761,7 +758,6 @@ for key, default in [
     if key not in st.session_state:
         st.session_state[key] = default
 
-# Show any queued toast AFTER rerun so it never disappears prematurely
 if st.session_state.pending_toast:
     st.toast(st.session_state.pending_toast)
     st.session_state.pending_toast = None
@@ -770,6 +766,7 @@ orders_list, _ = get_orders_cached()
 stage = st.session_state.stage
 is_live = (st.session_state.view == "live")
 dark = st.session_state.dark_mode
+pending_count = len([o for o in orders_list if (o.get("status") or "pending") == "pending"])
 
 bg_live    = "#0f131a" if dark else "#ffffff"
 bg_orders  = "#0b0e14" if dark else "#f4f6f8"
@@ -819,7 +816,6 @@ st.markdown(f"""
 
   label, p {{ color: {text_main} !important; }}
 
-  /* Always readable black text on light background for st.toast, st.warning, and st.dialog */
   div[data-testid="stToast"],
   div[data-testid="stToastContainer"] div[data-testid="stToast"] {{
     background-color: #ffffff !important;
@@ -844,9 +840,21 @@ st.markdown(f"""
     font-weight: 600 !important;
   }}
 
-  div[role="dialog"] {{ background-color: #ffffff !important; color: #111827 !important; }}
-  div[role="dialog"] label, div[role="dialog"] p, div[role="dialog"] h1, div[role="dialog"] h2, div[role="dialog"] h3, div[role="dialog"] span {{ color: #111827 !important; }}
-  div[role="dialog"] button[kind="primary"] p {{ color: #ffffff !important; }}
+  /* Compact dialog card with black text in both Light & Dark mode */
+  div[role="dialog"] > div {{
+    background-color: #ffffff !important;
+    color: #111827 !important;
+    border-radius: 16px !important;
+  }}
+  div[role="dialog"] h1, div[role="dialog"] h2, div[role="dialog"] h3,
+  div[role="dialog"] h4, div[role="dialog"] h5, div[role="dialog"] h6,
+  div[role="dialog"] label, div[role="dialog"] p, div[role="dialog"] span, div[role="dialog"] div {{
+    color: #111827 !important;
+  }}
+  div[role="dialog"] button[kind="primary"],
+  div[role="dialog"] button[kind="primary"] * {{
+    color: #ffffff !important;
+  }}
 
   div[data-baseweb="input"] > div, div[data-baseweb="base-input"], div[data-baseweb="select"] > div {{
     background-color: #ffffff !important; border-color: {input_bd} !important; border-radius: 12px !important; color: #111827 !important;
@@ -940,7 +948,6 @@ def render_orders_table(rows):
 # VIEW 1: LIVE DISPATCH MAP
 # ==========================================================
 if is_live:
-    pending_count = len([o for o in orders_list if (o.get("status") or "pending") == "pending"])
     c_brand, c_act, c_ord, c_add, c_theme = st.columns(
         [1.9, 2.2, 0.8, 0.8, 0.75], gap="small", vertical_alignment="center"
     )
