@@ -4,35 +4,35 @@
     "name": "Customer Home #45 - East Corridor North Villa 3",
     "start_stop": "Gad Restaurant - Fifth Settlement",
     "priority": 1,
-    "status": "delivered"
+    "status": "pending"
   },
   {
     "order_id": 102,
     "name": "Customer Home #4 - Al Nobari St",
     "start_stop": "Gad Restaurant - Fifth Settlement",
     "priority": 2,
-    "status": "delivered"
+    "status": "pending"
   },
   {
     "order_id": 103,
     "name": "Customer Home #15 - East Compound Villa 9",
     "start_stop": "Gad Restaurant - Fifth Settlement",
     "priority": 1,
-    "status": "canceled"
+    "status": "pending"
   },
   {
     "order_id": 104,
     "name": "Customer Home #20 - East Garden Villa 3",
     "start_stop": "Gad Restaurant - Fifth Settlement",
     "priority": 1,
-    "status": "canceled"
+    "status": "pending"
   },
   {
     "order_id": 105,
     "name": "Customer Home #23 - North Gate Villa 1",
     "start_stop": "Gad Restaurant - Fifth Settlement",
     "priority": 1,
-    "status": "in progress"
+    "status": "pending"
   },
   {
     "order_id": 106,
