@@ -716,6 +716,24 @@ def render_navigation_map(static_map_json, stage, batch, plan, legs_payload, pen
 
 @st.dialog("New Delivery Order", width="small")
 def add_order_dialog(customer_homes):
+    components.html(
+        """<script>
+        (function() {
+          const doc = window.parent.document;
+          const applyBlack = () => {
+            doc.querySelectorAll('[data-testid="stDialog"] h2, [role="dialog"] h2, [data-testid="stDialog"] [data-testid="stWidgetLabel"], [data-testid="stDialog"] [data-testid="stWidgetLabel"] *').forEach(el => {
+              el.style.setProperty('color', '#111827', 'important');
+              el.style.setProperty('-webkit-text-fill-color', '#111827', 'important');
+            });
+          };
+          applyBlack();
+          setTimeout(applyBlack, 50);
+          setTimeout(applyBlack, 200);
+        })();
+        </script>""",
+        height=0,
+        scrolling=False,
+    )
     selected_home = st.selectbox("Customer Home Address", customer_homes)
     priority_map = {"Priority 1 — Urgent": 1, "Priority 2 — High": 2, "Priority 3 — Normal": 3}
     selected_prio = st.selectbox("Priority Level", list(priority_map.keys()))
@@ -840,20 +858,26 @@ st.markdown(f"""
     font-weight: 600 !important;
   }}
 
-  /* Compact dialog card with black text in both Light & Dark mode */
-  div[role="dialog"] > div {{
+  /* Force crisp black text across dialog title & labels in Light and Dark mode */
+  div[role="dialog"] > div,
+  div[data-testid="stDialog"] > div > div {{
     background-color: #ffffff !important;
     color: #111827 !important;
     border-radius: 16px !important;
   }}
   div[role="dialog"] h1, div[role="dialog"] h2, div[role="dialog"] h3,
   div[role="dialog"] h4, div[role="dialog"] h5, div[role="dialog"] h6,
-  div[role="dialog"] label, div[role="dialog"] p, div[role="dialog"] span, div[role="dialog"] div {{
+  div[role="dialog"] label, div[role="dialog"] p, div[role="dialog"] span,
+  div[data-testid="stDialog"] h2,
+  div[data-testid="stDialog"] [data-testid="stWidgetLabel"],
+  div[data-testid="stDialog"] [data-testid="stWidgetLabel"] * {{
     color: #111827 !important;
+    -webkit-text-fill-color: #111827 !important;
   }}
   div[role="dialog"] button[kind="primary"],
   div[role="dialog"] button[kind="primary"] * {{
     color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
   }}
 
   div[data-baseweb="input"] > div, div[data-baseweb="base-input"], div[data-baseweb="select"] > div {{
