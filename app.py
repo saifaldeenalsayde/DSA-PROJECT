@@ -971,7 +971,6 @@ btn_hov    = "#2a3446" if dark else "#e4e7ea"
 pri_bg     = "#3b82f6" if dark else "#111827"
 pri_hov    = "#2563eb" if dark else "#000000"
 border_c   = "#242c3c" if dark else "#e2e8f0"
-input_bg   = "#141923" if dark else "#ffffff"
 input_bd   = "#2d3748" if dark else "#cbd5e1"
 
 st.markdown(f"""
@@ -998,11 +997,11 @@ st.markdown(f"""
     {"height: 100dvh !important; max-height: 100dvh !important; overflow-y: hidden !important; display: flex !important; flex-direction: column !important;" if is_live else "height: auto !important;"}
   }}
   .block-container > div[data-testid="stVerticalBlock"] {{
-    {"flex: 1 1 auto !important; height: 100% !important; min-height: 0 !important; display: flex !important; flex-direction: column !important; gap: 0.55rem !important;" if is_live else "gap: 0.85rem !important;"}
+    {"flex: 1 1 auto !important; height: 100% !important; width: 100% !important; min-height: 0 !important; display: flex !important; flex-direction: column !important; gap: 0.55rem !important;" if is_live else "gap: 0.85rem !important;"}
   }}
 
-  {"[data-testid='stHorizontalBlock'] { flex: 0 0 auto !important; padding: 0 0.85rem; gap: 0.65rem !important; align-items: center !important; } [data-testid='stColumn'] [data-testid='stHorizontalBlock'] { padding: 0; gap: 0.5rem !important; }" if is_live else ""}
-  {"div[data-testid='stElementContainer']:has(iframe) { flex: 1 1 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; display: flex !important; flex-direction: column !important; }" if is_live else ""}
+  {"[data-testid='stHorizontalBlock'] { flex: 0 0 auto !important; width: 100% !important; padding: 0 1rem; gap: 0.65rem !important; align-items: center !important; } [data-testid='stColumn'] [data-testid='stHorizontalBlock'] { padding: 0; gap: 0.5rem !important; }" if is_live else ""}
+  {"div[data-testid='stElementContainer']:has(iframe) { flex: 1 1 0 !important; width: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; display: flex !important; flex-direction: column !important; }" if is_live else ""}
   {"div[data-testid='stElementContainer']:has(iframe) > iframe { flex: 1 1 auto !important; width: 100% !important; height: 100% !important; min-height: 0 !important; display: block !important; border: none !important; }" if is_live else ""}
 
   @media (max-width: 640px) {{
@@ -1012,11 +1011,27 @@ st.markdown(f"""
   }}
 
   label, p {{ color: {text_main} !important; }}
-  div[data-baseweb="input"] > div, div[data-baseweb="select"] > div {{
-    background-color: {input_bg} !important; border-color: {input_bd} !important; border-radius: 12px !important;
-    color: {text_main} !important;
+
+  /* Always black text on white background for inputs & selects in both Light & Dark mode */
+  div[data-baseweb="input"] > div,
+  div[data-baseweb="base-input"],
+  div[data-baseweb="select"] > div {{
+    background-color: #ffffff !important;
+    border-color: {input_bd} !important;
+    border-radius: 12px !important;
+    color: #111827 !important;
   }}
-  input {{ color: {text_main} !important; }}
+  div[data-baseweb="input"] input,
+  div[data-baseweb="select"] input {{
+    background-color: #ffffff !important;
+    color: #111827 !important;
+    -webkit-text-fill-color: #111827 !important;
+    caret-color: #111827 !important;
+  }}
+  div[data-baseweb="input"] input::placeholder {{
+    color: #6b7280 !important;
+    -webkit-text-fill-color: #6b7280 !important;
+  }}
 
   div.stButton > button {{
     border-radius: 999px !important; font-weight: 700 !important; min-height: 38px !important;
@@ -1070,24 +1085,24 @@ st.markdown(f"""
   }}
 
   [data-testid="stHorizontalBlock"] [data-testid="stMarkdownContainer"] {{
-    margin: 0 !important; padding: 0 !important; display: flex; align-items: center;
+    margin: 0 !important; padding: 0 !important; display: flex; align-items: center; overflow: visible !important;
   }}
   .top-brand {{
-    display: flex; align-items: center; min-height: 38px; margin: 0; padding: 0;
+    display: flex; align-items: center; min-height: 38px; margin: 0; padding: 0 4px 0 6px;
     font-size: 1.08rem; font-weight: 800; color: {text_main}; line-height: 1.2;
-    letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    letter-spacing: -0.03em; white-space: nowrap; overflow: visible;
   }}
   @media (max-width: 640px) {{
-    .top-brand {{ justify-content: center; width: 100%; min-height: 28px; font-size: 1rem; }}
+    .top-brand {{ justify-content: center; width: 100%; min-height: 28px; font-size: 1rem; padding: 0; }}
     .queue {{ font-size: 0.64rem; padding: 3px 8px; margin-left: 6px; }}
   }}
   .top-dot {{
     display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #3b82f6;
-    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.22); margin-right: 9px; flex: none;
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.22); margin-right: 10px; flex: none;
   }}
   .queue {{
     font-size: 0.72rem; font-weight: 700; color: #3b82f6; background: rgba(59, 130, 246, 0.14);
-    padding: 3px 9px; border-radius: 999px; margin-left: 8px;
+    padding: 3px 9px; border-radius: 999px; margin-left: 8px; flex: none;
   }}
 
   .kpis {{ display: flex; gap: 12px; margin-bottom: 0.5rem; }}
@@ -1149,7 +1164,7 @@ def render_orders_table(rows):
 if is_live:
     pending_count = len([o for o in orders_list if (o.get("status") or "pending") == "pending"])
     c_brand, c_act, c_ord, c_add, c_theme = st.columns(
-        [1.65, 2.35, 0.8, 0.8, 0.75], gap="small", vertical_alignment="center"
+        [1.9, 2.2, 0.8, 0.8, 0.75], gap="small", vertical_alignment="center"
     )
 
     with c_brand:
