@@ -77,6 +77,8 @@ def load_city_engine():
     customer_homes = sorted([p["name"] for p in landmarks if p["name"].startswith("Customer Home")])
 
     map_places = []
+    navigable_landmarks = []
+
     for p in landmarks:
         name = p["name"]
         low = name.lower()
@@ -89,7 +91,7 @@ def load_city_engine():
         nn_pt = [round(nodes[nn_id][0], 5), round(nodes[nn_id][1], 5)] if nn_id in nodes else None
         has_snap = bool(nn_pt and (abs(p["lat"] - nn_pt[0]) > 1e-5 or abs(p["lon"] - nn_pt[1]) > 1e-5))
 
-        map_places.append({
+        place_item = {
             "name": name,
             "type": p.get("type", p.get("category", "Mosque" if is_mosque else ("Customer Home" if is_home else "Landmark"))),
             "kind": kind,
@@ -97,7 +99,19 @@ def load_city_engine():
             "lon": round(p["lon"], 5),
             "nearest_node": nn_id,
             "nearest_pt": nn_pt if has_snap else None,
-        })
+        }
+        map_places.append(place_item)
+
+        if not is_home and not is_hub and nn_id in nodes:
+            navigable_landmarks.append({
+                "name": name,
+                "type": place_item["type"],
+                "lat": round(p["lat"], 5),
+                "lon": round(p["lon"], 5),
+                "nearest_node": nn_id,
+            })
+
+    navigable_landmarks.sort(key=lambda x: x["name"].lower())
 
     seen = set()
     road_segments = []
@@ -121,13 +135,17 @@ def load_city_engine():
     bounds = [[round(min_lat, 5), round(min_lon, 5)], [round(max_lat, 5), round(max_lon, 5)]]
     hub_place = landmarks_by_name[HUB_NAME]
     hub_coords = [round(hub_place["lat"], 5), round(hub_place["lon"], 5)]
+    hub_node = hub_place.get("nearest_node") if hub_place.get("nearest_node") in nodes else _find_nearest_node(hub_coords[0], hub_coords[1], nodes)
 
     static_map_json = json.dumps(
         {"roads": road_segments, "places": map_places, "bounds": bounds, "hub": hub_coords},
         separators=(",", ":"),
     ).replace("</", "<\\/")
 
-    return nodes, raw_graph, road_graph, get_dist, customer_homes, hub_coords, static_map_json
+    return (
+        nodes, raw_graph, road_graph, get_dist,
+        customer_homes, navigable_landmarks, hub_coords, hub_node, static_map_json
+    )
 
 
 def _read_orders_disk():
@@ -277,6 +295,39 @@ def build_full_trip_legs(nodes, raw_graph, route, plan, hub_coords):
     return legs_payload
 
 
+def plan_landmark_navigation(road_graph, nodes, raw_graph, hub_node, hub_coords, landmark_item):
+    dest_node = landmark_item["nearest_node"]
+    start_stop = {
+        "node_id": hub_node,
+        "node": hub_node,
+        "name": HUB_NAME,
+        "lat": hub_coords[0],
+        "lon": hub_coords[1],
+    }
+    route_stops = [{
+        "order_id": "NAV",
+        "priority": 3,
+        "node_id": dest_node,
+        "node": dest_node,
+        "target": {
+            "name": landmark_item["name"],
+            "lat": landmark_item["lat"],
+            "lon": landmark_item["lon"],
+        },
+    }]
+    route = route_delivery_stops(road_graph, start_stop, route_stops)
+    total_dist = sum(leg.get("cost", 0.0) for leg in route.get("legs", []))
+    total_time = total_dist / SPEED_MPS
+    plan = {
+        "start_stop": start_stop,
+        "route_stops": route_stops,
+        "total_distance": total_dist,
+        "total_time": total_time,
+    }
+    legs_payload = build_full_trip_legs(nodes, raw_graph, route, plan, hub_coords)
+    return plan, route, legs_payload
+
+
 MAP_TEMPLATE = r"""
 <!DOCTYPE html>
 <html>
@@ -405,7 +456,7 @@ MAP_TEMPLATE = r"""
 const STATIC = __STATIC__;
 const STATE = __STATE__;
 const { roads, places, hub } = STATIC;
-const { stage, batch, legs, totalDist, totalMin, pending, initialDark } = STATE;
+const { stage, batch, legs, totalDist, totalMin, pending, initialDark, navMode } = STATE;
 const regionBounds = L.latLngBounds(STATIC.bounds);
 let isMobile = window.innerWidth <= 640;
 
@@ -550,7 +601,8 @@ if (stage === 'batch_ready' && batch.length > 0) {
 }
 
 if (stage === 'delivering' && legs.length > 0) {
-  const orderLegs = legs.filter(l => !l.is_return);
+  const isLandmarkNav = (navMode === 'landmark');
+  const orderLegs = isLandmarkNav ? legs : legs.filter(l => !l.is_return);
   document.body.classList.add('nav');
   $('navBanner').style.display = 'block';
   panel.style.display = 'flex';
@@ -558,7 +610,7 @@ if (stage === 'delivering' && legs.length > 0) {
   $('btnFollow').onclick = () => setFollow(!follow);
   map.on('dragstart', () => setFollow(false));
 
-  panel.innerHTML = `<div class="panel-head"><div class="eta"><span id="etaMin">${totalMin}</span> min<small id="etaDist">${fmtDist(totalDist)} left</small></div><div class="muted" id="etaArrive"></div><div class="progress"><i id="bar"></i></div></div><div class="ctrl-row"><button id="btnPause" class="ctrl-btn">Pause</button><button id="spd1" class="ctrl-btn active">1x</button><button id="spd2" class="ctrl-btn">2x</button><button id="spd3" class="ctrl-btn">3x</button></div><div class="stop-list">${orderLegs.map((l, i) => `<div id="row-${i}" class="stop-row"><div id="badge-${i}" class="s-badge">${i + 1}</div><div class="grow"><div class="name">${l.name}</div><div class="muted">#${l.order_id} • <span id="stat-${i}">${fmtDist(l.dist_m)} • ${l.eta_min} min</span>${l.has_snap ? ' • Snap' : ''}</div></div>${chip(l.priority)}</div>`).join('')}</div><div class="legend-row"><span><i style="background:#1a73e8"></i>Route</span><span><i style="background:#f29900"></i>Snap</span><span><i style="background:#9aa0a6"></i>Driven</span></div>`;
+  panel.innerHTML = `<div class="panel-head"><div class="eta"><span id="etaMin">${totalMin}</span> min<small id="etaDist">${fmtDist(totalDist)} left</small></div><div class="muted" id="etaArrive"></div><div class="progress"><i id="bar"></i></div></div><div class="ctrl-row"><button id="btnPause" class="ctrl-btn">Pause</button><button id="spd1" class="ctrl-btn active">1x</button><button id="spd2" class="ctrl-btn">2x</button><button id="spd3" class="ctrl-btn">3x</button></div><div class="stop-list">${orderLegs.map((l, i) => `<div id="row-${i}" class="stop-row"><div id="badge-${i}" class="s-badge">${i + 1}</div><div class="grow"><div class="name">${l.name}</div><div class="muted">${isLandmarkNav ? 'Landmark Nav' : '#' + l.order_id} • <span id="stat-${i}">${fmtDist(l.dist_m)} • ${l.eta_min} min</span>${l.has_snap ? ' • Snap' : ''}</div></div>${isLandmarkNav ? '<span class="chip p3">NAV</span>' : chip(l.priority)}</div>`).join('')}</div><div class="legend-row"><span><i style="background:#1a73e8"></i>Route</span><span><i style="background:#f29900"></i>Snap</span><span><i style="background:#9aa0a6"></i>Driven</span></div>`;
 
   const arrive = new Date(Date.now() + totalMin * 60000);
   $('etaArrive').textContent = 'Trip ends about ' + arrive.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -583,7 +635,7 @@ if (stage === 'delivering' && legs.length > 0) {
   legs.forEach(leg => {
     leg.road_coords.forEach(pt => allPts.push(pt));
     if (leg.dest) allPts.push(leg.dest);
-    if (leg.road_coords.length >= 2) L.polyline(leg.road_coords, { color: leg.is_return ? '#5f6368' : '#1a73e8', weight: 5, opacity: 0.75, dashArray: leg.is_return ? '2, 9' : null, interactive: false }).addTo(map);
+    if (leg.road_coords.length >= 2) L.polyline(leg.road_coords, { color: (!isLandmarkNav && leg.is_return) ? '#5f6368' : '#1a73e8', weight: 5, opacity: 0.75, dashArray: (!isLandmarkNav && leg.is_return) ? '2, 9' : null, interactive: false }).addTo(map);
   });
   overviewBounds = L.latLngBounds(allPts);
   map.fitBounds(overviewBounds, fitPadding());
@@ -601,15 +653,15 @@ if (stage === 'delivering' && legs.length > 0) {
 
   let n = 0;
   legs.forEach((leg, i) => {
-    if (leg.is_return || !leg.dest) return;
+    if ((!isLandmarkNav && leg.is_return) || !leg.dest) return;
     n++;
     if (leg.has_snap && leg.inter_pt) {
       L.polyline([leg.inter_pt, leg.dest], { color: '#f29900', weight: 3, dashArray: '3, 6' }).addTo(map);
       L.circleMarker(leg.inter_pt, { radius: 4.5, color: '#f29900', weight: 2.5, fillColor: '#fff', fillOpacity: 1 }).addTo(map).bindTooltip(`Nearest Intersection (#${leg.to_node})`, { direction: 'top' });
     }
     const icon = L.divIcon({ className: '', html: `<div id="pin-${i}" class="stop-pin"><b>${n}</b></div>`, iconSize: [28, 28], iconAnchor: [14, 34] });
-    const snapTxt = leg.has_snap ? `Nearest Intersection #${leg.to_node} → Home` : `At Intersection #${leg.to_node}`;
-    L.marker(leg.dest, { icon, zIndexOffset: 650 }).addTo(map).bindPopup(`<b>Stop #${n} — Order #${leg.order_id}</b><br>${leg.name}<br><small>${snapTxt}</small>`);
+    const snapTxt = leg.has_snap ? `Nearest Intersection #${leg.to_node} → Destination` : `At Intersection #${leg.to_node}`;
+    L.marker(leg.dest, { icon, zIndexOffset: 650 }).addTo(map).bindPopup(`<b>${isLandmarkNav ? 'Destination' : 'Stop #' + n}</b><br>${leg.name}<br><small>${snapTxt}</small>`);
   });
 
   const carSvg = `<div class="car-wrap"><svg id="carRot" width="22" height="34" viewBox="0 0 26 40"><rect x="3" y="2" width="20" height="36" rx="8" fill="#111827" stroke="#fff" stroke-width="2"/><path d="M6.5 13q6.5-4 13 0l-1.5 5h-10z" fill="#8ab4f8"/><rect x="7.5" y="28" width="11" height="4" rx="1.5" fill="#8ab4f8"/><circle cx="8" cy="5.5" r="1.6" fill="#fde293"/><circle cx="18" cy="5.5" r="1.6" fill="#fde293"/></svg></div>`;
@@ -634,12 +686,13 @@ if (stage === 'delivering' && legs.length > 0) {
   if (hubHasSnap) pushSegment(hub, firstRoadPt, 0, 'hub_out', false);
   legs.forEach((leg, legIdx) => {
     const pts = leg.road_coords; legAlong = 0; leg.maneuvers = maneuversOf(pts);
-    for (let i = 0; i < pts.length - 1; i++) pushSegment(pts[i], pts[i + 1], legIdx, 'road', i === pts.length - 2 && !leg.has_snap);
+    const isFinalStop = isLandmarkNav || !leg.is_return;
+    for (let i = 0; i < pts.length - 1; i++) pushSegment(pts[i], pts[i + 1], legIdx, 'road', i === pts.length - 2 && !leg.has_snap && isFinalStop);
     leg.len = legAlong;
     if (leg.has_snap && leg.inter_pt && leg.dest) {
-      pushSegment(leg.inter_pt, leg.dest, legIdx, 'snap_in', !leg.is_return);
+      pushSegment(leg.inter_pt, leg.dest, legIdx, 'snap_in', isFinalStop);
       if (legIdx < legs.length - 1) pushSegment(leg.dest, leg.inter_pt, legIdx, 'snap_out', false);
-    } else if (pts.length === 1) pushSegment(pts[0], pts[0], legIdx, 'road', !leg.is_return);
+    } else if (pts.length === 1) pushSegment(pts[0], pts[0], legIdx, 'road', isFinalStop);
   });
 
   let activeLeg = -1, activePhase = '', frameIdx = 0, pauseTicks = 0, isPaused = false, speed = 1, timer = null;
@@ -653,25 +706,32 @@ if (stage === 'delivering' && legs.length > 0) {
     if (pauseTicks > 0) { pauseTicks--; return; }
     if (frameIdx >= timeline.length) {
       clearInterval(timer);
-      setBanner('Trip complete', 'Returned to Gad Restaurant', 0, `All ${orderLegs.length} orders delivered`);
+      if (isLandmarkNav) {
+        setBanner('Arrived', legs[0].name, 0, 'Destination reached');
+        showToast(`Arrived at ${legs[0].name}`);
+      } else {
+        setBanner('Trip complete', 'Returned to Gad Restaurant', 0, `All ${orderLegs.length} orders delivered`);
+        showToast('Back at Gad Restaurant — Ready for next batch');
+      }
       $('etaMin').textContent = '0'; $('etaDist').textContent = 'arrived'; $('bar').style.width = '100%';
-      showToast('Back at Gad Restaurant — Ready for next batch');
       return;
     }
     const f = timeline[frameIdx], leg = legs[f.legIdx];
     if (f.legIdx !== activeLeg || f.phase !== activePhase) {
-      if (f.legIdx !== activeLeg) { casing.setLatLngs(leg.road_coords); active.setLatLngs(leg.road_coords); active.setStyle({ color: leg.is_return ? '#5f6368' : '#1a73e8' }); }
+      if (f.legIdx !== activeLeg) { casing.setLatLngs(leg.road_coords); active.setLatLngs(leg.road_coords); active.setStyle({ color: (!isLandmarkNav && leg.is_return) ? '#5f6368' : '#1a73e8' }); }
       activeLeg = f.legIdx; activePhase = f.phase;
-      if (!leg.is_return) { const row = $('row-' + activeLeg); if (row && !row.classList.contains('done')) { row.classList.add('active'); $('stat-' + activeLeg).textContent = 'In progress'; row.scrollIntoView({ block: 'nearest' }); } }
+      if (isLandmarkNav || !leg.is_return) { const row = $('row-' + activeLeg); if (row && !row.classList.contains('done')) { row.classList.add('active'); $('stat-' + activeLeg).textContent = 'In progress'; row.scrollIntoView({ block: 'nearest' }); } }
     }
-    const ctx = leg.is_return ? 'Returning to hub' : `Stop ${f.legIdx + 1} of ${orderLegs.length} • Order #${leg.order_id}`;
+    const ctx = isLandmarkNav
+      ? `Navigating to ${leg.name}`
+      : (leg.is_return ? 'Returning to hub' : `Stop ${f.legIdx + 1} of ${orderLegs.length} • Order #${leg.order_id}`);
     if (f.phase === 'hub_out') setBanner('Departing Hub', 'Gad Restaurant → Road Network', 0, ctx);
-    else if (f.phase === 'snap_in') setBanner('Last mile', 'Nearest Node → ' + (leg.is_return ? 'Gad Restaurant' : leg.name), 0, ctx);
+    else if (f.phase === 'snap_in') setBanner('Last mile', 'Nearest Node → ' + leg.name, 0, ctx);
     else if (f.phase === 'snap_out') setBanner('Head back', 'Returning to the road network', 180, ctx);
     else {
       const next = leg.maneuvers.find(m => m.at > f.along + 1);
       if (next) { const side = next.turn > 0 ? 'right' : 'left'; const verb = Math.abs(next.turn) > 150 ? 'Make a U-turn' : 'Turn ' + side; setBanner(fmtDist(next.at - f.along), verb + (next.street ? ' onto ' + next.street : ''), Math.max(-135, Math.min(135, next.turn)), ctx); }
-      else setBanner(fmtDist(leg.len - f.along), 'Continue to ' + (leg.is_return ? 'Gad Restaurant' : leg.name), 0, ctx);
+      else setBanner(fmtDist(leg.len - f.along), 'Continue to ' + leg.name, 0, ctx);
     }
     car.setLatLng(f.latlng);
     $('carRot').style.transform = `rotate(${f.angle}deg)`;
@@ -682,10 +742,10 @@ if (stage === 'delivering' && legs.length > 0) {
       const frac = roadTotalAll ? f.total / roadTotalAll : 1;
       $('bar').style.width = (frac * 100).toFixed(1) + '%'; $('etaDist').textContent = fmtDist(totalDist * (1 - frac)) + ' left'; $('etaMin').textContent = (totalMin * (1 - frac)).toFixed(1);
     }
-    if (f.arrived && !leg.is_return) {
+    if (f.arrived && (isLandmarkNav || !leg.is_return)) {
       const pin = $('pin-' + f.legIdx); if (pin) { pin.classList.add('done'); pin.innerHTML = '<b>&#10003;</b>'; }
-      const row = $('row-' + f.legIdx); if (row) { row.classList.remove('active'); row.classList.add('done'); $('badge-' + f.legIdx).innerHTML = '&#10003;'; $('stat-' + f.legIdx).textContent = 'Delivered'; }
-      showToast(`Order #${leg.order_id} delivered`); pauseTicks = 20;
+      const row = $('row-' + f.legIdx); if (row) { row.classList.remove('active'); row.classList.add('done'); $('badge-' + f.legIdx).innerHTML = '&#10003;'; $('stat-' + f.legIdx).textContent = 'Arrived'; }
+      showToast(isLandmarkNav ? `Arrived at ${leg.name}` : `Order #${leg.order_id} delivered`); pauseTicks = 20;
     }
     frameIdx++;
   }
@@ -699,7 +759,7 @@ if (stage === 'delivering' && legs.length > 0) {
 """
 
 
-def render_navigation_map(static_map_json, stage, batch, plan, legs_payload, pending_count, dark_mode):
+def render_navigation_map(static_map_json, stage, batch, plan, legs_payload, pending_count, dark_mode, nav_mode="delivery"):
     state_payload = {
         "stage": stage,
         "batch": [{"order_id": o["order_id"], "priority": o["priority"], "name": o["name"]} for o in (batch or [])],
@@ -708,6 +768,7 @@ def render_navigation_map(static_map_json, stage, batch, plan, legs_payload, pen
         "totalMin": round(plan["total_time"] / 60.0, 1) if plan else 0,
         "pending": pending_count,
         "initialDark": dark_mode,
+        "navMode": nav_mode,
     }
     state_json = json.dumps(state_payload, separators=(",", ":")).replace("</", "<\\/")
     html_out = MAP_TEMPLATE.replace("__STATIC__", static_map_json).replace("__STATE__", state_json)
@@ -760,7 +821,7 @@ def add_order_trigger(customer_homes, label="+ Add"):
 
 (
     nodes, raw_graph, road_graph, get_dist,
-    customer_homes, hub_coords, static_map_json
+    customer_homes, navigable_landmarks, hub_coords, hub_node, static_map_json
 ) = load_city_engine()
 
 if "session_initialized" not in st.session_state:
@@ -768,8 +829,8 @@ if "session_initialized" not in st.session_state:
     st.session_state.session_initialized = True
 
 for key, default in [
-    ("view", "live"), ("stage", "idle"), ("batch", []),
-    ("plan", None), ("route", None), ("legs_payload", None),
+    ("view", "live"), ("stage", "idle"), ("nav_mode", "delivery"),
+    ("batch", []), ("plan", None), ("route", None), ("legs_payload", None),
     ("pending_toast", None),
     ("dark_mode", st.query_params.get("theme", "light") == "dark")
 ]:
@@ -782,6 +843,7 @@ if st.session_state.pending_toast:
 
 orders_list, _ = get_orders_cached()
 stage = st.session_state.stage
+nav_mode = st.session_state.nav_mode
 is_live = (st.session_state.view == "live")
 dark = st.session_state.dark_mode
 pending_count = len([o for o in orders_list if (o.get("status") or "pending") == "pending"])
@@ -826,9 +888,19 @@ st.markdown(f"""
   {"div[data-testid='stElementContainer']:has(iframe) { flex: 1 1 0 !important; width: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; display: flex !important; flex-direction: column !important; }" if is_live else ""}
   {"div[data-testid='stElementContainer']:has(iframe) > iframe { flex: 1 1 auto !important; width: 100% !important; height: 100% !important; min-height: 0 !important; display: block !important; border: none !important; }" if is_live else ""}
 
+  .st-key-landmark_bar [data-testid="stHorizontalBlock"] {{
+    flex-wrap: nowrap !important;
+    gap: 0.5rem !important;
+    align-items: center !important;
+  }}
+  .st-key-landmark_bar [data-testid="stColumn"] {{
+    min-width: 0 !important;
+  }}
+
   @media (max-width: 640px) {{
     .block-container {{ padding: {"0.6rem 0 0 0" if is_live else "0.95rem 0.9rem 1.2rem 0.9rem"} !important; }}
     {"[data-testid='stHorizontalBlock'] { flex-direction: row !important; flex-wrap: wrap !important; row-gap: 0.65rem !important; column-gap: 0.45rem !important; padding: 0 0.65rem 0.15rem 0.65rem !important; } [data-testid='stColumn'] { min-width: 0 !important; flex: 1 1 0 !important; width: auto !important; } [data-testid='stColumn']:first-child { flex-basis: 100% !important; margin-bottom: 0.15rem !important; } [data-testid='stColumn']:nth-child(2) { flex-basis: 100% !important; } [data-testid='stColumn'] [data-testid='stColumn']:first-child, [data-testid='stColumn'] [data-testid='stColumn']:nth-child(2) { flex-basis: 0 !important; margin-bottom: 0 !important; }" if is_live else ""}
+    {".st-key-landmark_bar [data-testid='stHorizontalBlock'] { flex-wrap: nowrap !important; row-gap: 0 !important; gap: 0.4rem !important; padding: 0 0.65rem !important; } .st-key-landmark_bar [data-testid='stColumn'] { flex-basis: auto !important; margin-bottom: 0 !important; } .st-key-landmark_bar [data-testid='stColumn']:first-child { flex: 1 1 auto !important; } .st-key-landmark_bar [data-testid='stColumn']:last-child { flex: 0 0 74px !important; }" if is_live else ""}
     {"div.stButton > button { padding: 0.3rem 0.45rem !important; min-height: 36px !important; } div.stButton > button p { font-size: 0.76rem !important; }" if is_live else ""}
   }}
 
@@ -858,7 +930,6 @@ st.markdown(f"""
     font-weight: 600 !important;
   }}
 
-  /* Force crisp black text across dialog title & labels in Light and Dark mode */
   div[role="dialog"] > div,
   div[data-testid="stDialog"] > div > div {{
     background-color: #ffffff !important;
@@ -990,6 +1061,7 @@ if is_live:
                 if batch:
                     st.session_state.batch = batch
                     st.session_state.stage = "batch_ready"
+                    st.session_state.nav_mode = "delivery"
                     st.rerun()
         elif stage == "batch_ready":
             b_go, b_rel = st.columns([1.85, 1], gap="small")
@@ -1007,6 +1079,7 @@ if is_live:
                     st.session_state.plan = plan
                     st.session_state.route = route
                     st.session_state.legs_payload = legs_payload
+                    st.session_state.nav_mode = "delivery"
                     st.session_state.stage = "delivering"
                     st.rerun()
             with b_rel:
@@ -1015,15 +1088,25 @@ if is_live:
                     st.session_state.stage = "idle"
                     st.rerun()
         elif stage == "delivering":
-            if st.button("Complete Trip & Next Batch", type="primary", use_container_width=True):
-                complete_delivery_batch([o["order_id"] for o in st.session_state.batch])
-                st.session_state.batch = []
-                st.session_state.plan = None
-                st.session_state.route = None
-                st.session_state.legs_payload = None
-                st.session_state.stage = "idle"
-                st.session_state.pending_toast = "Batch marked as Delivered."
-                st.rerun()
+            if nav_mode == "landmark":
+                if st.button("End Landmark Nav", type="primary", use_container_width=True):
+                    st.session_state.plan = None
+                    st.session_state.route = None
+                    st.session_state.legs_payload = None
+                    st.session_state.nav_mode = "delivery"
+                    st.session_state.stage = "batch_ready" if st.session_state.batch else "idle"
+                    st.rerun()
+            else:
+                if st.button("Complete Trip & Next Batch", type="primary", use_container_width=True):
+                    complete_delivery_batch([o["order_id"] for o in st.session_state.batch])
+                    st.session_state.batch = []
+                    st.session_state.plan = None
+                    st.session_state.route = None
+                    st.session_state.legs_payload = None
+                    st.session_state.nav_mode = "delivery"
+                    st.session_state.stage = "idle"
+                    st.session_state.pending_toast = "Batch marked as Delivered."
+                    st.rerun()
 
     with c_ord:
         if st.button("Orders", use_container_width=True):
@@ -1037,6 +1120,42 @@ if is_live:
         if st.button("Light" if dark else "Night", use_container_width=True):
             toggle_theme()
 
+    if stage != "delivering":
+        by_name = {item["name"]: item for item in navigable_landmarks}
+        all_names = [item["name"] for item in navigable_landmarks]
+
+        n1, n2 = st.container(key="landmark_bar").columns([4.0, 0.85], gap="small", vertical_alignment="center")
+        with n1:
+            if all_names:
+                chosen_name = st.selectbox(
+                    "Select Landmark",
+                    all_names,
+                    format_func=lambda nm: f"{nm} ({by_name[nm]['type']})",
+                    label_visibility="collapsed",
+                    key="landmark_select_val",
+                )
+            else:
+                chosen_name = None
+                st.selectbox(
+                    "Select Landmark",
+                    ["No landmarks available"],
+                    disabled=True,
+                    label_visibility="collapsed",
+                    key="landmark_select_empty",
+                )
+        with n2:
+            if st.button("Go To", use_container_width=True, disabled=(chosen_name is None), key="btn_go_landmark"):
+                target_item = by_name[chosen_name]
+                plan, route, legs_payload = plan_landmark_navigation(
+                    road_graph, nodes, raw_graph, hub_node, hub_coords, target_item
+                )
+                st.session_state.plan = plan
+                st.session_state.route = route
+                st.session_state.legs_payload = legs_payload
+                st.session_state.nav_mode = "landmark"
+                st.session_state.stage = "delivering"
+                st.rerun()
+
     render_navigation_map(
         static_map_json,
         stage=stage,
@@ -1045,6 +1164,7 @@ if is_live:
         legs_payload=st.session_state.legs_payload,
         pending_count=pending_count,
         dark_mode=dark,
+        nav_mode=nav_mode,
     )
 
 else:
