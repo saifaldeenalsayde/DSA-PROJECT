@@ -6,7 +6,7 @@ class BinarySearchST:
         self.vals_list = []
         self.capacity = capacity
 
-    def _resize(self, new_capacity):
+    def resize(self, new_capacity):
         self.capacity = new_capacity
 
     def size(self):
@@ -73,7 +73,7 @@ class BinarySearchST:
                 return
 
         if len(self.keys_list) == self.capacity:
-            self._resize(self.capacity * 2)
+            self.resize(self.capacity * 2)
 
         self.keys_list.insert(i, key)
         self.vals_list.insert(i, val)
@@ -101,7 +101,7 @@ class BinarySearchST:
         if current_len > 0:
             if current_len == quarter_cap:
                 if half_cap >= 2:
-                    self._resize(half_cap)
+                    self.resize(half_cap)
 
     def delete_min(self):
         if self.is_empty():
