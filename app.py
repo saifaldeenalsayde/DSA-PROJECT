@@ -861,6 +861,9 @@ pri_bg     = "#3b82f6" if dark else "#111827"
 pri_hov    = "#2563eb" if dark else "#000000"
 border_c   = "#242c3c" if dark else "#e2e8f0"
 input_bd   = "#2d3748" if dark else "#cbd5e1"
+mark_bg    = "#1e293b" if dark else "#111827"
+mark_fg    = "#f8fafc" if dark else "#ffffff"
+pill_bg    = "#161d2b" if dark else "#f8fafc"
 
 st.markdown(f"""
 <style>
@@ -990,14 +993,47 @@ st.markdown(f"""
     .orders th, .orders td {{ padding: 9px 8px; font-size: 0.76rem; }}
   }}
 
+  /* Bespoke Dispatch Brand Lockup */
   [data-testid="stHorizontalBlock"] [data-testid="stMarkdownContainer"] {{ margin: 0 !important; padding: 0 !important; display: flex; align-items: center; overflow: visible !important; }}
-  .top-brand {{ display: flex; align-items: center; min-height: 38px; margin: 0; padding: 0 4px 0 6px; font-size: 1.08rem; font-weight: 800; color: {text_main}; line-height: 1.2; letter-spacing: -0.03em; white-space: nowrap; overflow: visible; }}
-  @media (max-width: 640px) {{
-    .top-brand {{ justify-content: center; width: 100%; min-height: 28px; font-size: 1rem; padding: 0; }}
-    .queue {{ font-size: 0.64rem; padding: 3px 8px; margin-left: 6px; }}
+  .brand-lockup {{
+    display: flex; align-items: center; gap: 10px; min-height: 38px;
+    padding: 0 4px 0 2px; white-space: nowrap; overflow: visible;
   }}
-  .top-dot {{ display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #3b82f6; box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.22); margin-right: 10px; flex: none; }}
-  .queue {{ font-size: 0.72rem; font-weight: 700; color: #3b82f6; background: rgba(59, 130, 246, 0.14); padding: 3px 9px; border-radius: 999px; margin-left: 8px; flex: none; }}
+  .brand-mark {{
+    width: 30px; height: 30px; flex: none; border-radius: 8px;
+    background: {mark_bg}; color: {mark_fg};
+    border: 1px solid {border_c};
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+  }}
+  .brand-text {{ display: flex; flex-direction: column; justify-content: center; line-height: 1.08; }}
+  .brand-title {{
+    font-size: 1.02rem; font-weight: 800; color: {text_main};
+    letter-spacing: -0.03em;
+  }}
+  .brand-sub {{
+    font-size: 0.62rem; font-weight: 700; color: {text_sub};
+    letter-spacing: 0.06em; text-transform: uppercase; margin-top: 2px;
+  }}
+  .queue-pill {{
+    display: inline-flex; align-items: center; gap: 5px;
+    margin-left: 6px; padding: 4px 9px; border-radius: 7px;
+    background: {pill_bg}; border: 1px solid {border_c};
+    font-size: 0.71rem; font-weight: 600; color: {text_sub};
+    font-variant-numeric: tabular-nums; flex: none;
+  }}
+  .queue-pill b {{ color: {text_main}; font-weight: 800; }}
+  .queue-pill::before {{
+    content: ""; width: 6px; height: 6px; border-radius: 50%;
+    background: #10b981; flex: none;
+  }}
+  @media (max-width: 640px) {{
+    .brand-lockup {{ width: 100%; justify-content: space-between; min-height: 32px; padding: 0 2px; }}
+    .brand-mark {{ width: 28px; height: 28px; }}
+    .brand-title {{ font-size: 0.96rem; }}
+    .brand-sub {{ font-size: 0.58rem; }}
+    .queue-pill {{ margin-left: auto; font-size: 0.68rem; padding: 3px 8px; }}
+  }}
 
   .kpis {{ display: flex; gap: 12px; margin-bottom: 0.5rem; }}
   .kpi {{ flex: 1; background: {card_bg}; border: 1px solid {border_c}; border-radius: 16px; padding: 12px 16px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }}
@@ -1044,13 +1080,27 @@ def render_orders_table(rows):
 # ==========================================================
 if is_live:
     c_brand, c_act, c_ord, c_add, c_theme = st.columns(
-        [1.9, 2.2, 0.8, 0.8, 0.75], gap="small", vertical_alignment="center"
+        [2.15, 2.15, 0.78, 0.78, 0.72], gap="small", vertical_alignment="center"
     )
 
     with c_brand:
         st.markdown(
-            f'<div class="top-brand"><span class="top-dot"></span>City Navigator'
-            f'<span class="queue">{pending_count} in queue</span></div>',
+            f'<div class="brand-lockup">'
+            f'  <div style="display:flex;align-items:center;gap:10px;">'
+            f'    <div class="brand-mark" aria-hidden="true">'
+            f'      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'
+            f'        <circle cx="6" cy="18" r="2.5"></circle>'
+            f'        <circle cx="18" cy="6" r="2.5"></circle>'
+            f'        <path d="M6 15.5V13a3 3 0 0 1 3-3h6a3 3 0 0 0 3-3V8.5"></path>'
+            f'      </svg>'
+            f'    </div>'
+            f'    <div class="brand-text">'
+            f'      <div class="brand-title">City Navigator</div>'
+            f'      <div class="brand-sub">Fifth Settlement &bull; Dispatch</div>'
+            f'    </div>'
+            f'  </div>'
+            f'  <div class="queue-pill"><b>{pending_count}</b><span>queued</span></div>'
+            f'</div>',
             unsafe_allow_html=True,
         )
 
@@ -1191,7 +1241,27 @@ else:
         [3.0, 1.0, 1.0, 0.8], gap="small", vertical_alignment="center"
     )
     with h1:
-        st.markdown('<div class="top-brand" style="font-size:1.22rem;">Order Management (BST)</div>', unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="brand-lockup">'
+            f'  <div style="display:flex;align-items:center;gap:10px;">'
+            f'    <div class="brand-mark" aria-hidden="true">'
+            f'      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'
+            f'        <line x1="8" y1="6" x2="21" y2="6"></line>'
+            f'        <line x1="8" y1="12" x2="21" y2="12"></line>'
+            f'        <line x1="8" y1="18" x2="21" y2="18"></line>'
+            f'        <circle cx="4" cy="6" r="1.2" fill="currentColor"></circle>'
+            f'        <circle cx="4" cy="12" r="1.2" fill="currentColor"></circle>'
+            f'        <circle cx="4" cy="18" r="1.2" fill="currentColor"></circle>'
+            f'      </svg>'
+            f'    </div>'
+            f'    <div class="brand-text">'
+            f'      <div class="brand-title">Order Ledger</div>'
+            f'      <div class="brand-sub">BST Index &bull; {len(orders_list)} Records</div>'
+            f'    </div>'
+            f'  </div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
     with h2:
         add_order_trigger(customer_homes, label="+ Add Order")
     with h3:
