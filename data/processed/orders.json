@@ -27,13 +27,13 @@
     "order_id": 105,
     "name": "Customer Home #23 - North Gate Villa 1",
     "priority": 1,
-    "status": "pending"
+    "status": "delivered"
   },
   {
     "order_id": 106,
     "name": "Customer Home #14 - Building 14B",
     "priority": 3,
-    "status": "pending"
+    "status": "delivered"
   },
   {
     "order_id": 107,

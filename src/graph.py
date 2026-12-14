@@ -394,7 +394,6 @@ def _find_segment_geometry(graph, u, v):
             return geom
     return None
 
-
 def plot_dijkstra_route(nodes, graph, route_result, route_stops=None, landmarks=None):
     fig, ax = plt.subplots(figsize=(13, 10))
     sid_counts = HashTable()
