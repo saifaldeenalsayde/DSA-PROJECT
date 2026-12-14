@@ -36,7 +36,7 @@ g.load_from_files(
     "data/processed/existing_roads.json",
     "data/processed/landmarks.json",
 )
-start_stop = {"node_id": 0}
+start_stop = {"node_id": 213}
 route_stops = [
     {
         "order_id": 101,
