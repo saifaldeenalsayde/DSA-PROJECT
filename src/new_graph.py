@@ -10,11 +10,11 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.core.hash_table import HashTable
 from src.graph import (
+    _short_landmark_label,
     apply_existing_roads_directions,
     haversine_m,
     load_geojson_graph,
     load_landmarks,
-    plot_dijkstra_route,
     point_at_ratio,
 )
 
@@ -64,6 +64,7 @@ def add_candidate_roads_to_graph(nodes, graph, candidate_roads=None):
             candidate_sids.add(sid_reverse)
             updated_graph.setdefault(v, []).append((u, weight, name, geom_reverse, sid_reverse))
     return updated_graph, candidate_sids
+
 def plot_future_graph(nodes, graph, candidate_sids, landmarks=None):
     fig, ax = plt.subplots(figsize=(13, 10))
     sid_counts = HashTable()
@@ -153,15 +154,28 @@ def plot_future_graph(nodes, graph, candidate_sids, landmarks=None):
     )
     if landmarks:
         category_styles = {
-            "home":       {"marker": "^", "color": "#16a34a", "size": 75,  "label": "Customer Home"},
-            "restaurant": {"marker": "s", "color": "#ea580c", "size": 95,  "label": "Restaurant"},
-            "mall":       {"marker": "D", "color": "#9333ea", "size": 100, "label": "Mall"},
-            "landmark":   {"marker": "*", "color": "#eab308", "size": 180, "label": "Mosque / Landmark"},
+            "home":        {"marker": "^", "color": "#16a34a", "size": 70,  "label": "Customer Home"},
+            "restaurant":  {"marker": "s", "color": "#ea580c", "size": 95,  "label": "Restaurant"},
+            "cafe":        {"marker": "o", "color": "#f97316", "size": 85,  "label": "Cafe"},
+            "mall":        {"marker": "D", "color": "#9333ea", "size": 100, "label": "Mall"},
+            "supermarket": {"marker": "h", "color": "#2563eb", "size": 105, "label": "Supermarket"},
+            "mosque":      {"marker": "*", "color": "#eab308", "size": 180, "label": "Mosque"},
+            "hospital":    {"marker": "P", "color": "#dc2626", "size": 125, "label": "Medical Center"},
+            "pharmacy":    {"marker": "P", "color": "#0d9488", "size": 105, "label": "Pharmacy"},
+            "school":      {"marker": "p", "color": "#4f46e5", "size": 110, "label": "School"},
+            "bank":        {"marker": "H", "color": "#1d4ed8", "size": 110, "label": "Bank"},
+            "park":        {"marker": "d", "color": "#15803d", "size": 105, "label": "Park"},
+            "gas_station": {"marker": "v", "color": "#0284c7", "size": 95,  "label": "Gas Station"},
+            "club":        {"marker": "X", "color": "#0891b2", "size": 105, "label": "Sports Club"},
+            "landmark":    {"marker": "*", "color": "#f59e0b", "size": 165, "label": "Landmark"},
         }
         grouped = HashTable()
         categories = []
         for place in landmarks:
-            cat = place["category"]
+            cat = str(place.get("category", "landmark")).strip().lower()
+            name_low = place.get("name", "").lower()
+            if cat == "landmark" and ("mosque" in name_low or "masjid" in name_low):
+                cat = "mosque"
             places_list = grouped.get(cat)
             if places_list is None:
                 places_list = []
@@ -184,7 +198,7 @@ def plot_future_graph(nodes, graph, candidate_sids, landmarks=None):
             places = grouped.get(category)
             style = category_styles.get(
                 category,
-                {"marker": "o", "color": "black", "size": 70, "label": category.title()},
+                {"marker": "o", "color": "#334155", "size": 75, "label": category.replace("_", " ").title()},
             )
             lons = [p["lon"] for p in places]
             lats = [p["lat"] for p in places]
@@ -200,20 +214,19 @@ def plot_future_graph(nodes, graph, candidate_sids, landmarks=None):
                 zorder=7,
             )
             for p in places:
-                short_label = p["name"].split(" - ")[0]
-                if category == "home":
-                    short_label = short_label.replace("Customer Home ", "")
+                short_label = _short_landmark_label(p["name"], category)
                 ax.annotate(
                     short_label,
                     (p["lon"], p["lat"]),
                     textcoords="offset points",
-                    xytext=(5, 4),
-                    fontsize=7.5,
+                    xytext=(3, 3),
+                    fontsize=5.8 if category != "home" else 5.5,
+                    fontweight="semibold" if category != "home" else "normal",
                     color="#0f172a",
                     zorder=8,
                 )
     ax.set_title("Tagamoa Road Network + Future Candidate Roads")
-    ax.legend(loc="upper left", frameon=True)
+    ax.legend(loc="upper left", frameon=True, fontsize=8, markerscale=0.85)
     ax.axis("equal")
     ax.axis("off")
     plt.tight_layout()
@@ -224,7 +237,6 @@ if __name__ == "__main__":
     base_graph = apply_existing_roads_directions(geo_graph)
     future_graph, candidate_sids = add_candidate_roads_to_graph(nodes, base_graph)
     landmarks = load_landmarks()
-
     directed_edges = sum(len(neighbors) for neighbors in future_graph.values())
     print("Nodes:", len(nodes))
     print("Directed edges (with candidate roads):", directed_edges)

@@ -1,3 +1,4 @@
+import hashlib
 import html
 import json
 import math
@@ -17,6 +18,22 @@ ORDERS_PATH = PROJECT_ROOT / "data" / "processed" / "orders.json"
 ROADS_PATH = PROJECT_ROOT / "data" / "processed" / "existing_roads.json"
 HUB_NAME = "Gad Restaurant - Fifth Settlement"
 SPEED_MPS = 10.0
+CATEGORY_LABELS = {
+    "mall": "Mall",
+    "restaurant": "Restaurant",
+    "cafe": "Cafe",
+    "mosque": "Mosque",
+    "hospital": "Medical Center",
+    "pharmacy": "Pharmacy",
+    "school": "School",
+    "bank": "Bank",
+    "park": "Park",
+    "gas_station": "Gas Station",
+    "supermarket": "Supermarket",
+    "club": "Sports Club",
+    "landmark": "Landmark",
+    "home": "Customer Home",
+}
 st.set_page_config(page_title="City Navigator", page_icon="🧭", layout="wide", initial_sidebar_state="collapsed")
 class RoadEdge:
     def __init__(self, u, v, weight):
@@ -42,8 +59,14 @@ def _find_nearest_node(lat, lon, nodes):
         if d < best_d:
             best_d, best_id = d, nid
     return best_id
+def _resolve_nearest_node(place, nodes):
+    for key in ("nearest_node_id", "nearest_node"):
+        nid = place.get(key)
+        if nid in nodes:
+            return nid
+    return _find_nearest_node(place["lat"], place["lon"], nodes)
 @st.cache_resource
-def load_city_engine():
+def load_city_engine(landmarks_sig):
     nodes, geo_graph = load_geojson_graph()
     raw_graph = apply_existing_roads_directions(geo_graph)
     road_graph = RoadGraph(raw_graph)
@@ -62,16 +85,31 @@ def load_city_engine():
     for p in landmarks:
         name = p["name"]
         low = name.lower()
-        is_home = name.startswith("Customer Home")
+        raw_cat = (p.get("category") or p.get("type") or "").strip().lower()
+        is_home = name.startswith("Customer Home") or raw_cat == "home"
         is_hub = (name == HUB_NAME)
-        is_mosque = ("mosque" in low or "masjid" in low)
-        kind = "home" if is_home else ("hub" if is_hub else ("mosque" if is_mosque else "landmark"))
-        nn_id = p.get("nearest_node") if p.get("nearest_node") in nodes else _find_nearest_node(p["lat"], p["lon"], nodes)
+        is_mosque = (raw_cat == "mosque" or "mosque" in low or "masjid" in low)
+        if is_hub:
+            kind = "hub"
+            display_type = "Delivery Hub"
+        elif is_home:
+            kind = "home"
+            display_type = "Customer Home"
+        elif is_mosque:
+            kind = "mosque"
+            display_type = "Mosque"
+        elif raw_cat in CATEGORY_LABELS:
+            kind = raw_cat
+            display_type = CATEGORY_LABELS[raw_cat]
+        else:
+            kind = "landmark"
+            display_type = p.get("type", p.get("category", "Landmark"))
+        nn_id = _resolve_nearest_node(p, nodes)
         nn_pt = [round(nodes[nn_id][0], 5), round(nodes[nn_id][1], 5)] if nn_id in nodes else None
         has_snap = bool(nn_pt and (abs(p["lat"] - nn_pt[0]) > 1e-5 or abs(p["lon"] - nn_pt[1]) > 1e-5))
         place_item = {
             "name": name,
-            "type": p.get("type", p.get("category", "Mosque" if is_mosque else ("Customer Home" if is_home else "Landmark"))),
+            "type": display_type,
             "kind": kind,
             "lat": round(p["lat"], 5),
             "lon": round(p["lon"], 5),
@@ -79,15 +117,16 @@ def load_city_engine():
             "nearest_pt": nn_pt if has_snap else None,
         }
         map_places.append(place_item)
-        if not is_home and not is_hub and nn_id in nodes:
+        if not is_home and nn_id in nodes:
             navigable_landmarks.append({
                 "name": name,
-                "type": place_item["type"],
+                "type": display_type,
+                "kind": kind,
                 "lat": round(p["lat"], 5),
                 "lon": round(p["lon"], 5),
                 "nearest_node": nn_id,
             })
-    navigable_landmarks.sort(key=lambda x: x["name"].lower())
+    navigable_landmarks.sort(key=lambda x: (0 if x["name"] == HUB_NAME else 1, x["name"].lower()))
     seen = set()
     road_segments = []
     min_lat, max_lat = float("inf"), float("-inf")
@@ -108,7 +147,7 @@ def load_city_engine():
     bounds = [[round(min_lat, 5), round(min_lon, 5)], [round(max_lat, 5), round(max_lon, 5)]]
     hub_place = landmarks_by_name[HUB_NAME]
     hub_coords = [round(hub_place["lat"], 5), round(hub_place["lon"], 5)]
-    hub_node = hub_place.get("nearest_node") if hub_place.get("nearest_node") in nodes else _find_nearest_node(hub_coords[0], hub_coords[1], nodes)
+    hub_node = _resolve_nearest_node(hub_place, nodes)
     static_map_json = json.dumps(
         {"roads": road_segments, "places": map_places, "bounds": bounds, "hub": hub_coords},
         separators=(",", ":"),
@@ -232,14 +271,16 @@ def build_full_trip_legs(nodes, raw_graph, route, plan, hub_coords):
             "has_snap": has_snap,
         })
     return legs_payload
-def plan_landmark_navigation(road_graph, nodes, raw_graph, hub_node, hub_coords, landmark_item):
-    dest_node = landmark_item["nearest_node"]
+def plan_landmark_navigation(road_graph, nodes, raw_graph, from_item, to_item):
+    start_node = from_item["nearest_node"]
+    dest_node = to_item["nearest_node"]
+    start_coords = [from_item["lat"], from_item["lon"]]
     start_stop = {
-        "node_id": hub_node,
-        "node": hub_node,
-        "name": HUB_NAME,
-        "lat": hub_coords[0],
-        "lon": hub_coords[1],
+        "node_id": start_node,
+        "node": start_node,
+        "name": from_item["name"],
+        "lat": start_coords[0],
+        "lon": start_coords[1],
     }
     route_stops = [{
         "order_id": "NAV",
@@ -247,9 +288,9 @@ def plan_landmark_navigation(road_graph, nodes, raw_graph, hub_node, hub_coords,
         "node_id": dest_node,
         "node": dest_node,
         "target": {
-            "name": landmark_item["name"],
-            "lat": landmark_item["lat"],
-            "lon": landmark_item["lon"],
+            "name": to_item["name"],
+            "lat": to_item["lat"],
+            "lon": to_item["lon"],
         },
     }]
     route = route_delivery_stops(road_graph, start_stop, route_stops)
@@ -260,8 +301,14 @@ def plan_landmark_navigation(road_graph, nodes, raw_graph, hub_node, hub_coords,
         "route_stops": route_stops,
         "total_distance": total_dist,
         "total_time": total_time,
+        "origin": {
+            "name": from_item["name"],
+            "coords": start_coords,
+            "node": start_node,
+            "is_hub": (from_item["name"] == HUB_NAME),
+        },
     }
-    legs_payload = build_full_trip_legs(nodes, raw_graph, route, plan, hub_coords)
+    legs_payload = build_full_trip_legs(nodes, raw_graph, route, plan, start_coords)
     return plan, route, legs_payload
 MAP_TEMPLATE = r"""
 <!DOCTYPE html>
@@ -349,6 +396,7 @@ MAP_TEMPLATE = r"""
   .stop-pin { width:28px; height:28px; border-radius:50% 50% 50% 3px; transform:rotate(-45deg); background:#ea4335; border:2px solid #fff; color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 3px 8px rgba(0,0,0,.35); }
   .stop-pin b { transform:rotate(45deg); font-size:11.5px; }
   .stop-pin.done { background:#188038; }
+  .stop-pin.origin { background:#1a73e8; }
   .car-wrap { width:42px; height:42px; display:flex; align-items:center; justify-content:center; position:relative; }
   .car-wrap::before { content:''; position:absolute; inset:0; border-radius:50%; background:rgba(26,115,232,.25); animation:pulse 1.6s ease-out infinite; }
   .car-wrap svg { position:relative; filter:drop-shadow(0 3px 4px rgba(0,0,0,.4)); }
@@ -390,7 +438,7 @@ MAP_TEMPLATE = r"""
 const STATIC = __STATIC__;
 const STATE = __STATE__;
 const { roads, places, hub } = STATIC;
-const { stage, batch, legs, totalDist, totalMin, pending, initialDark, navMode } = STATE;
+const { stage, batch, legs, totalDist, totalMin, pending, initialDark, navMode, origin } = STATE;
 const regionBounds = L.latLngBounds(STATIC.bounds);
 let isMobile = window.innerWidth <= 640;
 const map = L.map('map', {
@@ -466,20 +514,55 @@ function paintRoads(mode) {
     cl.dot.setStyle({ color: col, fillColor: '#ffffff' });
   });
 }
+function loadSavedBase() {
+  try {
+    const v = window.parent.localStorage.getItem('city_nav_base_layer');
+    if (v === 'map' || v === 'sat') return v;
+  } catch (e) {}
+  try {
+    const v = window.localStorage.getItem('city_nav_base_layer');
+    if (v === 'map' || v === 'sat') return v;
+  } catch (e) {}
+  try {
+    const v = window.parent.__cityNavBaseLayer;
+    if (v === 'map' || v === 'sat') return v;
+  } catch (e) {}
+  return 'map';
+}
+function saveBase(name) {
+  try { window.parent.localStorage.setItem('city_nav_base_layer', name); } catch (e) {}
+  try { window.localStorage.setItem('city_nav_base_layer', name); } catch (e) {}
+  try { window.parent.__cityNavBaseLayer = name; } catch (e) {}
+}
+function applyBaseMode(name) {
+  const mode = (name === 'sat') ? 'sat' : 'map';
+  setBase(mode);
+  paintRoads(mode === 'sat' ? 'sat' : (initialDark ? 'dark' : 'light'));
+  document.querySelectorAll('[data-base]').forEach(b => b.classList.toggle('active', b.dataset.base === mode));
+}
 document.body.classList.toggle('dark', initialDark);
-setBase('map');
-paintRoads(initialDark ? 'dark' : 'light');
+applyBaseMode(loadSavedBase());
 setTimeout(() => map.invalidateSize({ animate: false, pan: false }), 120);
 document.querySelectorAll('[data-base]').forEach(btn => btn.onclick = () => {
   const name = btn.dataset.base;
-  setBase(name);
-  paintRoads(name === 'sat' ? 'sat' : (initialDark ? 'dark' : 'light'));
-  document.querySelectorAll('[data-base]').forEach(b => b.classList.toggle('active', b === btn));
+  saveBase(name);
+  applyBaseMode(name);
 });
 const icons = {
-  home:     ['#475569', '<path d="M12 4L4 11h2.5v8h4v-5h3v5h4v-8H20L12 4z"/>', 24, 220],
-  mosque:   ['#16a34a', '<path d="M12 2.5v2.5c3.6 1.3 5.5 3.6 5.5 6.5h-11c0-2.9 1.9-5.2 5.5-6.5zM5 12.5h14v8.5h-5v-4a2 2 0 00-4 0v4H5v-8.5z"/>', 28, 520],
-  landmark: ['#f59e0b', '<path d="M12 2.5l2.9 6.2 6.6.8-4.9 4.5 1.3 6.5L12 17.2 6.1 20.5l1.3-6.5-4.9-4.5 6.6-.8L12 2.5z"/>', 26, 480]
+  home:        ['#475569', '<path d="M12 4L4 11h2.5v8h4v-5h3v5h4v-8H20L12 4z"/>', 24, 220],
+  mosque:      ['#16a34a', '<path d="M12 2.5v2.5c3.6 1.3 5.5 3.6 5.5 6.5h-11c0-2.9 1.9-5.2 5.5-6.5zM5 12.5h14v8.5h-5v-4a2 2 0 00-4 0v4H5v-8.5z"/>', 28, 520],
+  hospital:    ['#dc2626', '<path d="M19 3H5c-1.1 0-1.99.9-1.99 2L3 19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1 11h-4v4h-4v-4H6v-4h4V6h4v4h4v4z"/>', 28, 540],
+  pharmacy:    ['#0d9488', '<path d="M21 5h-2.64l1.14-3.14L17.15 1l-1.46 4H3v2l2 6-2 6v2h18v-2l-2-6 2-6V5zm-5 9h-3v3h-2v-3H8v-2h3V9h2v3h3v2z"/>', 27, 510],
+  school:      ['#4f46e5', '<path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3L1 9l11 6 9-4.91V17h2V9L12 3z"/>', 27, 500],
+  bank:        ['#1d4ed8', '<path d="M4 10v7h3v-7H4zm6 0v7h3v-7h-3zM2 22h19v-3H2v3zm14-12v7h3v-7h-3zm-4.5-9L2 6v2h19V6l-9.5-5z"/>', 27, 500],
+  park:        ['#15803d', '<path d="M17 12h2L12 2 5.05 12H7l-3.9 6h6.92v4h3.96v-4H21z"/>', 27, 495],
+  gas_station: ['#0284c7', '<path d="M19.77 7.23l.01-.01-3.72-3.72L15 4.56l2.11 2.11c-.94.36-1.61 1.26-1.61 2.33a2.5 2.5 0 002.5 2.5c.36 0 .69-.08 1-.21v7.21c0 .55-.45 1-1 1s-1-.45-1-1V14c0-1.1-.9-2-2-2h-1V5c0-1.1-.9-2-2-2H6c-1.1 0-2 .9-2 2v16h10v-7.5h1.5v5a2.5 2.5 0 005 0V9c0-.69-.28-1.32-.73-1.77zM12 10H6V5h6v5zm6 0c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/>', 27, 505],
+  mall:        ['#2563eb', '<path d="M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6-2c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2zm0 10c-2.76 0-5-2.24-5-5h2c0 1.66 1.34 3 3 3s3-1.34 3-3h2c0 2.76-2.24 5-5 5z"/>', 28, 515],
+  supermarket: ['#2563eb', '<path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zM1 2v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.14 0-.25-.11-.25-.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1.003 1.003 0 0020 4H5.21l-.94-2H1zm16 16c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2z"/>', 27, 500],
+  restaurant:  ['#ea580c', '<path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/>', 27, 505],
+  cafe:        ['#ea580c', '<path d="M20 3H4v10c0 2.21 1.79 4 4 4h6c2.21 0 4-1.79 4-4v-3h2c1.11 0 2-.89 2-2V5c0-1.11-.89-2-2-2zm0 5h-2V5h2v3zM4 19h16v2H4z"/>', 27, 495],
+  club:        ['#0891b2', '<path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/>', 27, 500],
+  landmark:    ['#f59e0b', '<path d="M12 2.5l2.9 6.2 6.6.8-4.9 4.5 1.3 6.5L12 17.2 6.1 20.5l1.3-6.5-4.9-4.5 6.6-.8L12 2.5z"/>', 26, 480]
 };
 places.forEach(p => {
   let html, size, anchor, z;
@@ -487,8 +570,8 @@ places.forEach(p => {
     html = '<div class="hub-wrap"><div class="hub-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M7 2v8a2 2 0 01-1 1.7V22H4V11.7A2 2 0 013 10V2h1v6h1V2h1v6h1zm10 0c3 1 4 4 4 8v3h-3v9h-2V2z"/></svg></div><div class="hub-label">Gad Restaurant</div></div>';
     size = [155, 36]; anchor = [17, 18]; z = 750;
   } else {
-    const [color, path, s, zi] = icons[p.kind];
-    const svgS = Math.round(s * 0.60);
+    const [color, path, s, zi] = icons[p.kind] || icons.landmark;
+    const svgS = Math.round(s * 0.58);
     html = `<div class="poi" style="background:${color}"><svg width="${svgS}" height="${svgS}" viewBox="0 0 24 24" fill="#fff">${path}</svg></div>`;
     size = [s, s]; anchor = [s / 2, s / 2]; z = zi;
   }
@@ -523,6 +606,8 @@ if (stage === 'batch_ready' && batch.length > 0) {
 }
 if (stage === 'delivering' && legs.length > 0) {
   const isLandmarkNav = (navMode === 'landmark');
+  const tripOrigin = (isLandmarkNav && origin && origin.coords) ? origin.coords : hub;
+  const tripOriginName = (isLandmarkNav && origin && origin.name) ? origin.name : 'Gad Restaurant';
   const orderLegs = isLandmarkNav ? legs : legs.filter(l => !l.is_return);
   document.body.classList.add('nav');
   $('navBanner').style.display = 'block';
@@ -530,7 +615,8 @@ if (stage === 'delivering' && legs.length > 0) {
   $('btnFollow').style.display = 'block';
   $('btnFollow').onclick = () => setFollow(!follow);
   map.on('dragstart', () => setFollow(false));
-  panel.innerHTML = `<div class="panel-head"><div class="eta"><span id="etaMin">${totalMin}</span> min<small id="etaDist">${fmtDist(totalDist)} left</small></div><div class="muted" id="etaArrive"></div><div class="progress"><i id="bar"></i></div></div><div class="ctrl-row"><button id="btnPause" class="ctrl-btn">Pause</button><button id="spd1" class="ctrl-btn active">1x</button><button id="spd2" class="ctrl-btn">2x</button><button id="spd3" class="ctrl-btn">3x</button></div><div class="stop-list">${orderLegs.map((l, i) => `<div id="row-${i}" class="stop-row"><div id="badge-${i}" class="s-badge">${i + 1}</div><div class="grow"><div class="name">${l.name}</div><div class="muted">${isLandmarkNav ? 'Landmark Nav' : '#' + l.order_id} • <span id="stat-${i}">${fmtDist(l.dist_m)} • ${l.eta_min} min</span>${l.has_snap ? ' • Snap' : ''}</div></div>${isLandmarkNav ? '<span class="chip p3">NAV</span>' : chip(l.priority)}</div>`).join('')}</div><div class="legend-row"><span><i style="background:#1a73e8"></i>Route</span><span><i style="background:#f29900"></i>Snap</span><span><i style="background:#9aa0a6"></i>Driven</span></div>`;
+  const originLine = isLandmarkNav ? `<div class="muted" style="margin-top:2px;">From: ${tripOriginName}</div>` : '';
+  panel.innerHTML = `<div class="panel-head"><div class="eta"><span id="etaMin">${totalMin}</span> min<small id="etaDist">${fmtDist(totalDist)} left</small></div><div class="muted" id="etaArrive"></div>${originLine}<div class="progress"><i id="bar"></i></div></div><div class="ctrl-row"><button id="btnPause" class="ctrl-btn">Pause</button><button id="spd1" class="ctrl-btn active">1x</button><button id="spd2" class="ctrl-btn">2x</button><button id="spd3" class="ctrl-btn">3x</button></div><div class="stop-list">${orderLegs.map((l, i) => `<div id="row-${i}" class="stop-row"><div id="badge-${i}" class="s-badge">${isLandmarkNav ? 'B' : (i + 1)}</div><div class="grow"><div class="name">${l.name}</div><div class="muted">${isLandmarkNav ? 'Destination' : '#' + l.order_id} • <span id="stat-${i}">${fmtDist(l.dist_m)} • ${l.eta_min} min</span>${l.has_snap ? ' • Snap' : ''}</div></div>${isLandmarkNav ? '<span class="chip p3">NAV</span>' : chip(l.priority)}</div>`).join('')}</div><div class="legend-row"><span><i style="background:#1a73e8"></i>Route</span><span><i style="background:#f29900"></i>Snap</span><span><i style="background:#9aa0a6"></i>Driven</span></div>`;
   const arrive = new Date(Date.now() + totalMin * 60000);
   $('etaArrive').textContent = 'Trip ends about ' + arrive.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const key = p => p[0].toFixed(5) + ',' + p[1].toFixed(5);
@@ -547,7 +633,7 @@ if (stage === 'delivering' && legs.length > 0) {
     }
     return out;
   }
-  const allPts = [hub];
+  const allPts = [tripOrigin];
   legs.forEach(leg => {
     leg.road_coords.forEach(pt => allPts.push(pt));
     if (leg.dest) allPts.push(leg.dest);
@@ -558,11 +644,15 @@ if (stage === 'delivering' && legs.length > 0) {
   const casing = L.polyline([], { color: '#fff', weight: 10, opacity: 0.95, interactive: false }).addTo(map);
   const active = L.polyline([], { color: '#1a73e8', weight: 6.5, opacity: 1, interactive: false }).addTo(map);
   const driven = L.polyline([], { color: '#9aa0a6', weight: 4.5, opacity: 1, interactive: false }).addTo(map);
-  const firstRoadPt = legs[0].road_coords[0] || hub;
-  const hubHasSnap = (Math.abs(hub[0] - firstRoadPt[0]) > 1e-5 || Math.abs(hub[1] - firstRoadPt[1]) > 1e-5);
-  if (hubHasSnap) {
-    L.polyline([hub, firstRoadPt], { color: '#f29900', weight: 3, dashArray: '3, 6' }).addTo(map);
-    L.circleMarker(firstRoadPt, { radius: 4.5, color: '#f29900', weight: 2.5, fillColor: '#fff', fillOpacity: 1 }).addTo(map).bindTooltip('Gad Restaurant Nearest Node', { direction: 'top' });
+  const firstRoadPt = legs[0].road_coords[0] || tripOrigin;
+  const originHasSnap = (Math.abs(tripOrigin[0] - firstRoadPt[0]) > 1e-5 || Math.abs(tripOrigin[1] - firstRoadPt[1]) > 1e-5);
+  if (originHasSnap) {
+    L.polyline([tripOrigin, firstRoadPt], { color: '#f29900', weight: 3, dashArray: '3, 6' }).addTo(map);
+    L.circleMarker(firstRoadPt, { radius: 4.5, color: '#f29900', weight: 2.5, fillColor: '#fff', fillOpacity: 1 }).addTo(map).bindTooltip(`${tripOriginName} Nearest Node`, { direction: 'top' });
+  }
+  if (isLandmarkNav && origin && !origin.is_hub) {
+    const startIcon = L.divIcon({ className: '', html: '<div class="stop-pin origin"><b>A</b></div>', iconSize: [28, 28], iconAnchor: [14, 34] });
+    L.marker(tripOrigin, { icon: startIcon, zIndexOffset: 650 }).addTo(map).bindPopup(`<b>Start</b><br>${tripOriginName}`);
   }
   let n = 0;
   legs.forEach((leg, i) => {
@@ -572,12 +662,13 @@ if (stage === 'delivering' && legs.length > 0) {
       L.polyline([leg.inter_pt, leg.dest], { color: '#f29900', weight: 3, dashArray: '3, 6' }).addTo(map);
       L.circleMarker(leg.inter_pt, { radius: 4.5, color: '#f29900', weight: 2.5, fillColor: '#fff', fillOpacity: 1 }).addTo(map).bindTooltip(`Nearest Intersection (#${leg.to_node})`, { direction: 'top' });
     }
-    const icon = L.divIcon({ className: '', html: `<div id="pin-${i}" class="stop-pin"><b>${n}</b></div>`, iconSize: [28, 28], iconAnchor: [14, 34] });
+    const pinLabel = isLandmarkNav ? 'B' : n;
+    const icon = L.divIcon({ className: '', html: `<div id="pin-${i}" class="stop-pin"><b>${pinLabel}</b></div>`, iconSize: [28, 28], iconAnchor: [14, 34] });
     const snapTxt = leg.has_snap ? `Nearest Intersection #${leg.to_node} → Destination` : `At Intersection #${leg.to_node}`;
     L.marker(leg.dest, { icon, zIndexOffset: 650 }).addTo(map).bindPopup(`<b>${isLandmarkNav ? 'Destination' : 'Stop #' + n}</b><br>${leg.name}<br><small>${snapTxt}</small>`);
   });
   const carSvg = `<div class="car-wrap"><svg id="carRot" width="22" height="34" viewBox="0 0 26 40"><rect x="3" y="2" width="20" height="36" rx="8" fill="#111827" stroke="#fff" stroke-width="2"/><path d="M6.5 13q6.5-4 13 0l-1.5 5h-10z" fill="#8ab4f8"/><rect x="7.5" y="28" width="11" height="4" rx="1.5" fill="#8ab4f8"/><circle cx="8" cy="5.5" r="1.6" fill="#fde293"/><circle cx="18" cy="5.5" r="1.6" fill="#fde293"/></svg></div>`;
-  const startPt = hubHasSnap ? hub : firstRoadPt;
+  const startPt = originHasSnap ? tripOrigin : firstRoadPt;
   const car = L.marker(startPt, { icon: L.divIcon({ className: '', html: carSvg, iconSize: [42, 42], iconAnchor: [21, 21] }), zIndexOffset: 1000 }).addTo(map);
   const timeline = [];
   let roadTotal = 0, legAlong = 0;
@@ -593,7 +684,7 @@ if (stage === 'delivering' && legs.length > 0) {
     }
     roadTotal += len; legAlong += len;
   }
-  if (hubHasSnap) pushSegment(hub, firstRoadPt, 0, 'hub_out', false);
+  if (originHasSnap) pushSegment(tripOrigin, firstRoadPt, 0, 'hub_out', false);
   legs.forEach((leg, legIdx) => {
     const pts = leg.road_coords; legAlong = 0; leg.maneuvers = maneuversOf(pts);
     const isFinalStop = isLandmarkNav || !leg.is_return;
@@ -630,9 +721,9 @@ if (stage === 'delivering' && legs.length > 0) {
       if (isLandmarkNav || !leg.is_return) { const row = $('row-' + activeLeg); if (row && !row.classList.contains('done')) { row.classList.add('active'); $('stat-' + activeLeg).textContent = 'In progress'; row.scrollIntoView({ block: 'nearest' }); } }
     }
     const ctx = isLandmarkNav
-      ? `Navigating to ${leg.name}`
+      ? `${tripOriginName} → ${leg.name}`
       : (leg.is_return ? 'Returning to hub' : `Stop ${f.legIdx + 1} of ${orderLegs.length} • Order #${leg.order_id}`);
-    if (f.phase === 'hub_out') setBanner('Departing Hub', 'Gad Restaurant → Road Network', 0, ctx);
+    if (f.phase === 'hub_out') setBanner('Departing', `${tripOriginName} → Road Network`, 0, ctx);
     else if (f.phase === 'snap_in') setBanner('Last mile', 'Nearest Node → ' + leg.name, 0, ctx);
     else if (f.phase === 'snap_out') setBanner('Head back', 'Returning to the road network', 180, ctx);
     else {
@@ -674,6 +765,7 @@ def render_navigation_map(static_map_json, stage, batch, plan, legs_payload, pen
         "pending": pending_count,
         "initialDark": dark_mode,
         "navMode": nav_mode,
+        "origin": plan.get("origin") if plan else None,
     }
     state_json = json.dumps(state_payload, separators=(",", ":")).replace("</", "<\\/")
     html_out = MAP_TEMPLATE.replace("__STATIC__", static_map_json).replace("__STATE__", state_json)
@@ -717,10 +809,11 @@ def add_order_dialog(customer_homes):
 def add_order_trigger(customer_homes, label="+ Add"):
     if st.button(label, use_container_width=True):
         add_order_dialog(customer_homes)
+landmarks_sig = hashlib.md5(LANDMARKS_PATH.read_bytes()).hexdigest()
 (
     nodes, raw_graph, road_graph, get_dist,
     customer_homes, navigable_landmarks, hub_coords, hub_node, static_map_json
-) = load_city_engine()
+) = load_city_engine(landmarks_sig)
 if "session_initialized" not in st.session_state:
     reset_stale_in_progress_orders()
     st.session_state.session_initialized = True
@@ -790,7 +883,7 @@ st.markdown(f"""
   @media (max-width: 640px) {{
     .block-container {{ padding: {"0.6rem 0 0 0" if is_live else "0.95rem 0.9rem 1.2rem 0.9rem"} !important; }}
     {"[data-testid='stHorizontalBlock'] { flex-direction: row !important; flex-wrap: wrap !important; row-gap: 0.65rem !important; column-gap: 0.45rem !important; padding: 0 0.65rem 0.15rem 0.65rem !important; } [data-testid='stColumn'] { min-width: 0 !important; flex: 1 1 0 !important; width: auto !important; } [data-testid='stColumn']:first-child { flex-basis: 100% !important; margin-bottom: 0.15rem !important; } [data-testid='stColumn']:nth-child(2) { flex-basis: 100% !important; } [data-testid='stColumn'] [data-testid='stColumn']:first-child, [data-testid='stColumn'] [data-testid='stColumn']:nth-child(2) { flex-basis: 0 !important; margin-bottom: 0 !important; }" if is_live else ""}
-    {".st-key-landmark_bar [data-testid='stHorizontalBlock'] { flex-wrap: nowrap !important; row-gap: 0 !important; gap: 0.4rem !important; padding: 0 0.65rem !important; } .st-key-landmark_bar [data-testid='stColumn'] { flex-basis: auto !important; margin-bottom: 0 !important; } .st-key-landmark_bar [data-testid='stColumn']:first-child { flex: 1 1 auto !important; } .st-key-landmark_bar [data-testid='stColumn']:last-child { flex: 0 0 74px !important; }" if is_live else ""}
+    {".st-key-landmark_bar [data-testid='stHorizontalBlock'] { flex-wrap: wrap !important; row-gap: 0.4rem !important; column-gap: 0.4rem !important; padding: 0 0.65rem !important; } .st-key-landmark_bar [data-testid='stColumn']:first-child { flex: 1 1 100% !important; margin-bottom: 0 !important; } .st-key-landmark_bar [data-testid='stColumn']:nth-child(2) { flex: 1 1 0 !important; margin-bottom: 0 !important; } .st-key-landmark_bar [data-testid='stColumn']:last-child { flex: 0 0 86px !important; }" if is_live else ""}
     {"div.stButton > button { padding: 0.3rem 0.45rem !important; min-height: 36px !important; } div.stButton > button p { font-size: 0.76rem !important; }" if is_live else ""}
   }}
   label, p {{ color: {text_main} !important; }}
@@ -1050,37 +1143,60 @@ if is_live:
     if stage != "delivering":
         by_name = {item["name"]: item for item in navigable_landmarks}
         all_names = [item["name"] for item in navigable_landmarks]
-        n1, n2 = st.container(key="landmark_bar").columns([4.0, 0.85], gap="small", vertical_alignment="center")
+        n1, n2, n3 = st.container(key="landmark_bar").columns([2.2, 2.2, 0.78], gap="small", vertical_alignment="center")
         with n1:
             if all_names:
-                chosen_name = st.selectbox(
-                    "Select Landmark",
+                default_from_idx = all_names.index(HUB_NAME) if HUB_NAME in all_names else 0
+                from_name = st.selectbox(
+                    "From Landmark",
                     all_names,
-                    format_func=lambda nm: f"{nm} ({by_name[nm]['type']})",
+                    index=default_from_idx,
+                    format_func=lambda nm: f"From: {nm} ({by_name[nm]['type']})",
                     label_visibility="collapsed",
-                    key="landmark_select_val",
+                    key="landmark_from_val",
                 )
             else:
-                chosen_name = None
+                from_name = None
                 st.selectbox(
-                    "Select Landmark",
+                    "From Landmark",
                     ["No landmarks available"],
                     disabled=True,
                     label_visibility="collapsed",
-                    key="landmark_select_empty",
+                    key="landmark_from_empty",
                 )
         with n2:
-            if st.button("Go To", use_container_width=True, disabled=(chosen_name is None), key="btn_go_landmark"):
-                target_item = by_name[chosen_name]
-                plan, route, legs_payload = plan_landmark_navigation(
-                    road_graph, nodes, raw_graph, hub_node, hub_coords, target_item
+            to_options = [nm for nm in all_names if nm != from_name] if from_name else []
+            if to_options:
+                to_name = st.selectbox(
+                    "To Landmark",
+                    to_options,
+                    format_func=lambda nm: f"To: {nm} ({by_name[nm]['type']})",
+                    label_visibility="collapsed",
+                    key="landmark_to_val",
                 )
-                st.session_state.plan = plan
-                st.session_state.route = route
-                st.session_state.legs_payload = legs_payload
-                st.session_state.nav_mode = "landmark"
-                st.session_state.stage = "delivering"
-                st.rerun()
+            else:
+                to_name = None
+                st.selectbox(
+                    "To Landmark",
+                    ["No destination available"],
+                    disabled=True,
+                    label_visibility="collapsed",
+                    key="landmark_to_empty",
+                )
+        with n3:
+            if st.button("Navigate", use_container_width=True, disabled=(not from_name or not to_name), key="btn_go_landmark"):
+                plan, route, legs_payload = plan_landmark_navigation(
+                    road_graph, nodes, raw_graph, by_name[from_name], by_name[to_name]
+                )
+                if not route.get("reachable", True) or not legs_payload:
+                    st.toast("No reachable route between selected landmarks.")
+                else:
+                    st.session_state.plan = plan
+                    st.session_state.route = route
+                    st.session_state.legs_payload = legs_payload
+                    st.session_state.nav_mode = "landmark"
+                    st.session_state.stage = "delivering"
+                    st.rerun()
     render_navigation_map(
         static_map_json,
         stage=stage,

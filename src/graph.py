@@ -3,8 +3,10 @@ import math
 import sys
 from pathlib import Path
 import matplotlib.pyplot as plt
+
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
+
 from src.core.hash_table import HashTable
 from src.core.sorting import merge_sort
 
@@ -211,6 +213,26 @@ def point_at_ratio(geometry, ratio):
             return (lat, lon)
     return geometry[-1]
 
+def _short_landmark_label(name, category):
+    label = name.split(" - ")[0]
+    if category == "home":
+        return label.replace("Customer Home ", "")
+    for word in (
+        "Fifth Settlement ",
+        "New Cairo ",
+        "International ",
+        " Restaurant",
+        " Gas Station",
+        " Supermarket",
+        " Pharmacy",
+        " Mosque",
+        " Cafe",
+        " Market",
+        " Mall",
+    ):
+        label = label.replace(word, "")
+    return label.strip()
+
 def plot_graph(nodes, graph, landmarks=None):
     fig, ax = plt.subplots(figsize=(13, 10))
     sid_counts = HashTable()
@@ -285,15 +307,28 @@ def plot_graph(nodes, graph, landmarks=None):
     )
     if landmarks:
         category_styles = {
-            "home":       {"marker": "^", "color": "#16a34a", "size": 75,  "label": "Customer Home"},
-            "restaurant": {"marker": "s", "color": "#ea580c", "size": 95,  "label": "Restaurant"},
-            "mall":       {"marker": "D", "color": "#9333ea", "size": 100, "label": "Mall"},
-            "landmark":   {"marker": "*", "color": "#eab308", "size": 180, "label": "Mosque / Landmark"},
+            "home":        {"marker": "^", "color": "#16a34a", "size": 70,  "label": "Customer Home"},
+            "restaurant":  {"marker": "s", "color": "#ea580c", "size": 95,  "label": "Restaurant"},
+            "cafe":        {"marker": "o", "color": "#f97316", "size": 85,  "label": "Cafe"},
+            "mall":        {"marker": "D", "color": "#9333ea", "size": 100, "label": "Mall"},
+            "supermarket": {"marker": "h", "color": "#2563eb", "size": 105, "label": "Supermarket"},
+            "mosque":      {"marker": "*", "color": "#eab308", "size": 180, "label": "Mosque"},
+            "hospital":    {"marker": "P", "color": "#dc2626", "size": 125, "label": "Medical Center"},
+            "pharmacy":    {"marker": "P", "color": "#0d9488", "size": 105, "label": "Pharmacy"},
+            "school":      {"marker": "p", "color": "#4f46e5", "size": 110, "label": "School"},
+            "bank":        {"marker": "H", "color": "#1d4ed8", "size": 110, "label": "Bank"},
+            "park":        {"marker": "d", "color": "#15803d", "size": 105, "label": "Park"},
+            "gas_station": {"marker": "v", "color": "#0284c7", "size": 95,  "label": "Gas Station"},
+            "club":        {"marker": "X", "color": "#0891b2", "size": 105, "label": "Sports Club"},
+            "landmark":    {"marker": "*", "color": "#f59e0b", "size": 165, "label": "Landmark"},
         }
         grouped = HashTable()
         categories = []
         for place in landmarks:
-            cat = place["category"]
+            cat = str(place.get("category", "landmark")).strip().lower()
+            name_low = place.get("name", "").lower()
+            if cat == "landmark" and ("mosque" in name_low or "masjid" in name_low):
+                cat = "mosque"
             places_list = grouped.get(cat)
             if places_list is None:
                 places_list = []
@@ -316,7 +351,7 @@ def plot_graph(nodes, graph, landmarks=None):
             places = grouped.get(category)
             style = category_styles.get(
                 category,
-                {"marker": "o", "color": "black", "size": 70, "label": category.title()},
+                {"marker": "o", "color": "#334155", "size": 75, "label": category.replace("_", " ").title()},
             )
             lons = [p["lon"] for p in places]
             lats = [p["lat"] for p in places]
@@ -332,24 +367,24 @@ def plot_graph(nodes, graph, landmarks=None):
                 zorder=6,
             )
             for p in places:
-                short_label = p["name"].split(" - ")[0]
-                if category == "home":
-                    short_label = short_label.replace("Customer Home ", "")
+                short_label = _short_landmark_label(p["name"], category)
                 ax.annotate(
                     short_label,
                     (p["lon"], p["lat"]),
                     textcoords="offset points",
-                    xytext=(5, 4),
-                    fontsize=7.5,
+                    xytext=(3, 3),
+                    fontsize=5.8 if category != "home" else 5.5,
+                    fontweight="semibold" if category != "home" else "normal",
                     color="#0f172a",
                     zorder=7,
                 )
     ax.set_title("Tagamoa Road Network & Landmarks")
-    ax.legend(loc="upper left", frameon=True)
+    ax.legend(loc="upper left", frameon=True, fontsize=8, markerscale=0.85)
     ax.axis("equal")
     ax.axis("off")
     plt.tight_layout()
     plt.show()
+
 def _find_segment_geometry(graph, u, v):
     neighbors = graph.get(u, [])
     for item in neighbors:
@@ -358,6 +393,7 @@ def _find_segment_geometry(graph, u, v):
         if dst == v and geom:
             return geom
     return None
+
 
 def plot_dijkstra_route(nodes, graph, route_result, route_stops=None, landmarks=None):
     fig, ax = plt.subplots(figsize=(13, 10))
@@ -538,6 +574,7 @@ def plot_dijkstra_route(nodes, graph, route_result, route_stops=None, landmarks=
     ax.axis("off")
     plt.tight_layout()
     plt.show()
+
 if __name__ == "__main__":
     nodes, geo_graph = load_geojson_graph()
     graph = apply_existing_roads_directions(geo_graph)

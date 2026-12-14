@@ -558,5 +558,125 @@
     "lon": 31.41595,
     "nearest_node_id": 34,
     "snap_distance_m": 93.27
+  },
+  {
+    "id": 57,
+    "name": "Al-Rahman Mosque - North Fifth Settlement",
+    "name_ar": "مسجد الرحمن - شمال التجمع الخامس",
+    "category": "mosque",
+    "lat": 30.0053,
+    "lon": 31.4158,
+    "nearest_node_id": 224,
+    "snap_distance_m": 71.44
+  },
+  {
+    "id": 58,
+    "name": "New Cairo International School",
+    "name_ar": "مدرسة القاهرة الجديدة الدولية",
+    "category": "school",
+    "lat": 30.0036,
+    "lon": 31.4145,
+    "nearest_node_id": 204,
+    "snap_distance_m": 20.48
+  },
+  {
+    "id": 59,
+    "name": "Fifth Settlement Medical Center",
+    "name_ar": "المركز الطبي بالتجمع الخامس",
+    "category": "hospital",
+    "lat": 30.0035,
+    "lon": 31.4117,
+    "nearest_node_id": 189,
+    "snap_distance_m": 25.12
+  },
+  {
+    "id": 60,
+    "name": "El Ezaby Pharmacy - West District",
+    "name_ar": "صيدلية العزبي - الحي الغربي",
+    "category": "pharmacy",
+    "lat": 30.0016,
+    "lon": 31.4099,
+    "nearest_node_id": 163,
+    "snap_distance_m": 62.3
+  },
+  {
+    "id": 61,
+    "name": "CIB Bank - Fifth Settlement Branch",
+    "name_ar": "بنك CIB - فرع التجمع الخامس",
+    "category": "bank",
+    "lat": 30.0007,
+    "lon": 31.4127,
+    "nearest_node_id": 114,
+    "snap_distance_m": 44.46
+  },
+  {
+    "id": 62,
+    "name": "Central Park - District 5",
+    "name_ar": "الحديقة المركزية - الحي الخامس",
+    "category": "park",
+    "lat": 30.0008,
+    "lon": 31.4155,
+    "nearest_node_id": 100,
+    "snap_distance_m": 58.3
+  },
+  {
+    "id": 63,
+    "name": "TotalEnergies Gas Station",
+    "name_ar": "محطة بنزين توتال إنرجيز",
+    "category": "gas_station",
+    "lat": 29.9978,
+    "lon": 31.4112,
+    "nearest_node_id": 29,
+    "snap_distance_m": 46.4
+  },
+  {
+    "id": 64,
+    "name": "Al-Nour Mosque - South District",
+    "name_ar": "مسجد النور - الحي الجنوبي",
+    "category": "mosque",
+    "lat": 29.9969,
+    "lon": 31.4144,
+    "nearest_node_id": 12,
+    "snap_distance_m": 62.74
+  },
+  {
+    "id": 65,
+    "name": "Metro Supermarket - Fifth Settlement",
+    "name_ar": "مترو ماركت - التجمع الخامس",
+    "category": "supermarket",
+    "lat": 29.997,
+    "lon": 31.4183,
+    "nearest_node_id": 5,
+    "snap_distance_m": 72.94
+  },
+  {
+    "id": 66,
+    "name": "Fifth Settlement Sports Club",
+    "name_ar": "نادي التجمع الخامس الرياضي",
+    "category": "club",
+    "lat": 29.999,
+    "lon": 31.4181,
+    "nearest_node_id": 53,
+    "snap_distance_m": 35.22
+  },
+  {
+    "id": 67,
+    "name": "Cilantro Cafe - East Avenue",
+    "name_ar": "سيلانترو كافيه - الشارع الشرقي",
+    "category": "cafe",
+    "lat": 30.0013,
+    "lon": 31.4192,
+    "nearest_node_id": 150,
+    "snap_distance_m": 62.21
+  },
+  {
+    "id": 68,
+    "name": "Seoudi Market - Tagamoa",
+    "name_ar": "سعودي ماركت - التجمع",
+    "category": "supermarket",
+    "lat": 30.0031,
+    "lon": 31.4181,
+    "nearest_node_id": 187,
+    "snap_distance_m": 14.11
   }
 ]
