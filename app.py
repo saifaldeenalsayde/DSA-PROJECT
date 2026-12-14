@@ -1056,13 +1056,29 @@ if is_live:
 
     with c_act:
         if stage == "idle":
-            if st.button("Receive 5 Orders", type="primary", use_container_width=True, disabled=(pending_count == 0)):
-                batch = get_next_pending_batch(5)
-                if batch:
-                    st.session_state.batch = batch
-                    st.session_state.stage = "batch_ready"
-                    st.session_state.nav_mode = "delivery"
-                    st.rerun()
+            max_batch = min(16, pending_count)
+            if max_batch == 0:
+                st.button("No Pending Orders", type="primary", use_container_width=True, disabled=True)
+            else:
+                b_sz, b_rec = st.columns([0.85, 1.85], gap="small")
+                with b_sz:
+                    batch_size = st.selectbox(
+                        "Batch Size",
+                        options=list(range(1, max_batch + 1)),
+                        index=min(5, max_batch) - 1,
+                        format_func=lambda x: f"{x}x",
+                        label_visibility="collapsed",
+                        key="dynamic_batch_size",
+                    )
+                with b_rec:
+                    label_txt = f"Receive {batch_size} Order" + ("s" if batch_size > 1 else "")
+                    if st.button(label_txt, type="primary", use_container_width=True):
+                        batch = get_next_pending_batch(batch_size)
+                        if batch:
+                            st.session_state.batch = batch
+                            st.session_state.stage = "batch_ready"
+                            st.session_state.nav_mode = "delivery"
+                            st.rerun()
         elif stage == "batch_ready":
             b_go, b_rel = st.columns([1.85, 1], gap="small")
             with b_go:
