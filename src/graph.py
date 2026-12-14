@@ -3,7 +3,7 @@ import math
 import sys
 from pathlib import Path
 import matplotlib.pyplot as plt
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 from src.core.hash_table import HashTable
 from src.core.sorting import merge_sort

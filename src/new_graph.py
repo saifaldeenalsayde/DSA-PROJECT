@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 import matplotlib.pyplot as plt
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
@@ -18,34 +18,27 @@ from src.graph import (
     point_at_ratio,
 )
 
-
 def load_candidate_roads(filepath=None):
     if filepath is None:
         filepath = PROJECT_ROOT / "data" / "processed" / "candidate_roads.json"
     with open(filepath, "r", encoding="utf-8") as file:
         return json.load(file)
 
-
 def add_candidate_roads_to_graph(nodes, graph, candidate_roads=None):
-
     if candidate_roads is None:
         candidate_roads = load_candidate_roads()
-
     updated_graph = {node_id: list(neighbors) for node_id, neighbors in graph.items()}
     existing_sids = set()
     for neighbors in updated_graph.values():
         for item in neighbors:
             existing_sids.add(item[4])
-
     next_sid = (max(existing_sids) + 1) if existing_sids else 100000
     candidate_sids = set()
-
     for road in candidate_roads:
         u = road["from"]
         v = road["to"]
         if u not in nodes or v not in nodes:
             continue
-
         u_lat, u_lon = nodes[u]
         v_lat, v_lon = nodes[v]
         weight = road.get("weight")
@@ -53,10 +46,8 @@ def add_candidate_roads_to_graph(nodes, graph, candidate_roads=None):
             weight = round(haversine_m(u_lat, u_lon, v_lat, v_lon), 2)
         else:
             weight = round(float(weight), 2)
-
         name = road.get("name", "Candidate Road")
         is_oneway = bool(road.get("oneway", False))
-
         geom_forward = [(u_lat, u_lon), (v_lat, v_lon)]
         sid_forward = road.get("id", next_sid)
         if sid_forward in existing_sids:
@@ -64,9 +55,7 @@ def add_candidate_roads_to_graph(nodes, graph, candidate_roads=None):
         next_sid = max(next_sid, sid_forward) + 1
         existing_sids.add(sid_forward)
         candidate_sids.add(sid_forward)
-
         updated_graph.setdefault(u, []).append((v, weight, name, geom_forward, sid_forward))
-
         if not is_oneway:
             geom_reverse = [(v_lat, v_lon), (u_lat, u_lon)]
             sid_reverse = next_sid
@@ -74,13 +63,9 @@ def add_candidate_roads_to_graph(nodes, graph, candidate_roads=None):
             existing_sids.add(sid_reverse)
             candidate_sids.add(sid_reverse)
             updated_graph.setdefault(v, []).append((u, weight, name, geom_reverse, sid_reverse))
-
     return updated_graph, candidate_sids
-
-
 def plot_future_graph(nodes, graph, candidate_sids, landmarks=None):
     fig, ax = plt.subplots(figsize=(13, 10))
-
     sid_counts = HashTable()
     for neighbors in graph.values():
         for _v, _distance, _name, _geometry, sid in neighbors:
@@ -89,23 +74,19 @@ def plot_future_graph(nodes, graph, candidate_sids, landmarks=None):
                 sid_counts.put(sid, 1)
             else:
                 sid_counts.put(sid, count + 1)
-
     drawn_segments = HashTable()
     oneway_labeled = False
     twoway_labeled = False
     candidate_labeled = False
-
     for u, neighbors in graph.items():
         for v, distance, name, geometry, sid in neighbors:
             if drawn_segments.get(sid) is not None:
                 continue
             drawn_segments.put(sid, True)
-
             is_candidate = sid in candidate_sids
             is_twoway = sid_counts.get(sid) > 1
             latitudes = [point[0] for point in geometry]
             longitudes = [point[1] for point in geometry]
-
             if is_candidate:
                 line_color = "#059669"
                 arrow_color = "#064e3b"
@@ -136,7 +117,6 @@ def plot_future_graph(nodes, graph, candidate_sids, landmarks=None):
                 p_end = point_at_ratio(geometry, 0.55)
                 label = "One-Way Road (→)" if not oneway_labeled else None
                 oneway_labeled = True
-
             ax.plot(
                 longitudes,
                 latitudes,
@@ -160,7 +140,6 @@ def plot_future_graph(nodes, graph, candidate_sids, landmarks=None):
                 ),
                 zorder=4 if is_candidate else 2,
             )
-
     latitudes = [point[0] for point in nodes.values()]
     longitudes = [point[1] for point in nodes.values()]
     ax.scatter(
@@ -172,7 +151,6 @@ def plot_future_graph(nodes, graph, candidate_sids, landmarks=None):
         label="Intersections",
         zorder=5,
     )
-
     if landmarks:
         category_styles = {
             "home":       {"marker": "^", "color": "#16a34a", "size": 75,  "label": "Customer Home"},
@@ -190,7 +168,6 @@ def plot_future_graph(nodes, graph, candidate_sids, landmarks=None):
                 grouped.put(cat, places_list)
                 categories.append(cat)
             places_list.append(place)
-
         for place in landmarks:
             node_id = place.get("nearest_node_id")
             if node_id in nodes:
@@ -203,7 +180,6 @@ def plot_future_graph(nodes, graph, candidate_sids, landmarks=None):
                     linewidth=0.8,
                     zorder=6,
                 )
-
         for category in categories:
             places = grouped.get(category)
             style = category_styles.get(
@@ -236,14 +212,12 @@ def plot_future_graph(nodes, graph, candidate_sids, landmarks=None):
                     color="#0f172a",
                     zorder=8,
                 )
-
     ax.set_title("Tagamoa Road Network + Future Candidate Roads")
     ax.legend(loc="upper left", frameon=True)
     ax.axis("equal")
     ax.axis("off")
     plt.tight_layout()
     plt.show()
-
 
 if __name__ == "__main__":
     nodes, geo_graph = load_geojson_graph()
