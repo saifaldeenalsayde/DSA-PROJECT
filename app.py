@@ -5,48 +5,35 @@ import sys
 from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
-
 PROJECT_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PROJECT_ROOT))
-
 from src.graph import load_geojson_graph, apply_existing_roads_directions, _find_segment_geometry
 from src.optimization.delivery_optimizer import make_distance_fn, plan_delivery_order
 from src.navigation.Dijkstra import route_delivery_stops
 from src.delivery.orders_management import OrderManager, load_next_pending_batch_from_file, save_orders_file
 from src.core.symbol_table import BinarySearchST
-
 LANDMARKS_PATH = PROJECT_ROOT / "data" / "processed" / "landmarks.json"
 ORDERS_PATH = PROJECT_ROOT / "data" / "processed" / "orders.json"
 ROADS_PATH = PROJECT_ROOT / "data" / "processed" / "existing_roads.json"
 HUB_NAME = "Gad Restaurant - Fifth Settlement"
 SPEED_MPS = 10.0
-
 st.set_page_config(page_title="City Navigator", page_icon="🧭", layout="wide", initial_sidebar_state="collapsed")
-
-
 class RoadEdge:
     def __init__(self, u, v, weight):
         self.u = u
         self.v = v
         self.weight = weight
-
     def from_vertex(self):
         return self.u
-
     def to_vertex(self):
         return self.v
-
-
 class RoadGraph:
     def __init__(self, graph_dict):
         self.adj = {}
         for u, neighbors in graph_dict.items():
             self.adj[u] = [RoadEdge(u, v, dist) for v, dist, _, _, _ in neighbors]
-
     def get_neighbors(self, node_id):
         return self.adj.get(node_id, [])
-
-
 def _find_nearest_node(lat, lon, nodes):
     best_id, best_d = None, float("inf")
     cos_lat = math.cos(math.radians(lat))
@@ -55,30 +42,23 @@ def _find_nearest_node(lat, lon, nodes):
         if d < best_d:
             best_d, best_id = d, nid
     return best_id
-
-
 @st.cache_resource
 def load_city_engine():
     nodes, geo_graph = load_geojson_graph()
     raw_graph = apply_existing_roads_directions(geo_graph)
     road_graph = RoadGraph(raw_graph)
     get_dist = make_distance_fn(road_graph)
-
     with open(LANDMARKS_PATH, "r", encoding="utf-8") as f:
         landmarks = json.load(f)
-
     fixed_names = {}
     if ROADS_PATH.exists():
         with open(ROADS_PATH, "r", encoding="utf-8") as f:
             for r in json.load(f):
                 fixed_names[(r["from"], r["to"])] = r.get("name", "")
-
     landmarks_by_name = {p["name"]: p for p in landmarks}
     customer_homes = sorted([p["name"] for p in landmarks if p["name"].startswith("Customer Home")])
-
     map_places = []
     navigable_landmarks = []
-
     for p in landmarks:
         name = p["name"]
         low = name.lower()
@@ -86,11 +66,9 @@ def load_city_engine():
         is_hub = (name == HUB_NAME)
         is_mosque = ("mosque" in low or "masjid" in low)
         kind = "home" if is_home else ("hub" if is_hub else ("mosque" if is_mosque else "landmark"))
-
         nn_id = p.get("nearest_node") if p.get("nearest_node") in nodes else _find_nearest_node(p["lat"], p["lon"], nodes)
         nn_pt = [round(nodes[nn_id][0], 5), round(nodes[nn_id][1], 5)] if nn_id in nodes else None
         has_snap = bool(nn_pt and (abs(p["lat"] - nn_pt[0]) > 1e-5 or abs(p["lon"] - nn_pt[1]) > 1e-5))
-
         place_item = {
             "name": name,
             "type": p.get("type", p.get("category", "Mosque" if is_mosque else ("Customer Home" if is_home else "Landmark"))),
@@ -101,7 +79,6 @@ def load_city_engine():
             "nearest_pt": nn_pt if has_snap else None,
         }
         map_places.append(place_item)
-
         if not is_home and not is_hub and nn_id in nodes:
             navigable_landmarks.append({
                 "name": name,
@@ -110,14 +87,11 @@ def load_city_engine():
                 "lon": round(p["lon"], 5),
                 "nearest_node": nn_id,
             })
-
     navigable_landmarks.sort(key=lambda x: x["name"].lower())
-
     seen = set()
     road_segments = []
     min_lat, max_lat = float("inf"), float("-inf")
     min_lon, max_lon = float("inf"), float("-inf")
-
     for u, neighbors in raw_graph.items():
         for v, dist, name, geom, sid in neighbors:
             if sid in seen or not geom or len(geom) < 2:
@@ -131,48 +105,35 @@ def load_city_engine():
                 if lat > max_lat: max_lat = lat
                 if lon < min_lon: min_lon = lon
                 if lon > max_lon: max_lon = lon
-
     bounds = [[round(min_lat, 5), round(min_lon, 5)], [round(max_lat, 5), round(max_lon, 5)]]
     hub_place = landmarks_by_name[HUB_NAME]
     hub_coords = [round(hub_place["lat"], 5), round(hub_place["lon"], 5)]
     hub_node = hub_place.get("nearest_node") if hub_place.get("nearest_node") in nodes else _find_nearest_node(hub_coords[0], hub_coords[1], nodes)
-
     static_map_json = json.dumps(
         {"roads": road_segments, "places": map_places, "bounds": bounds, "hub": hub_coords},
         separators=(",", ":"),
     ).replace("</", "<\\/")
-
     return (
         nodes, raw_graph, road_graph, get_dist,
         customer_homes, navigable_landmarks, hub_coords, hub_node, static_map_json
     )
-
-
 def _read_orders_disk():
     with open(ORDERS_PATH, "r", encoding="utf-8") as f:
         data = json.load(f)
     if isinstance(data, list):
         return data, False
     return data.get("orders", []), True
-
-
 def get_orders_cached():
     if "orders_cache" not in st.session_state:
         st.session_state.orders_cache = _read_orders_disk()
     return st.session_state.orders_cache
-
-
 def refresh_orders_cache():
     st.session_state.orders_cache = _read_orders_disk()
-
-
 def write_orders_file(orders_list, wrapped=False):
     output = {"orders": orders_list} if wrapped else orders_list
     with open(ORDERS_PATH, "w", encoding="utf-8") as f:
         json.dump(output, f, ensure_ascii=False, indent=2)
     st.session_state.orders_cache = (orders_list, wrapped)
-
-
 def update_order_status(order_id, new_status):
     orders, wrapped = get_orders_cached()
     for o in orders:
@@ -180,13 +141,9 @@ def update_order_status(order_id, new_status):
             o["status"] = new_status
             break
     write_orders_file(orders, wrapped)
-
-
 def delete_order(order_id):
     orders, wrapped = get_orders_cached()
     write_orders_file([o for o in orders if o["order_id"] != order_id], wrapped)
-
-
 def reset_stale_in_progress_orders():
     orders, wrapped = _read_orders_disk()
     changed = False
@@ -198,20 +155,14 @@ def reset_stale_in_progress_orders():
         write_orders_file(orders, wrapped)
     else:
         st.session_state.orders_cache = (orders, wrapped)
-
-
 def toggle_theme():
     new_dark = not st.session_state.dark_mode
     st.session_state.dark_mode = new_dark
     st.query_params["theme"] = "dark" if new_dark else "light"
     st.rerun()
-
-
 def get_next_pending_batch(batch_size=5):
     batch, _ = load_next_pending_batch_from_file(ORDERS_PATH, OrderManager(), batch_size)
     return batch
-
-
 def manager_for(order_ids):
     orders, wrapped = get_orders_cached()
     manager = OrderManager()
@@ -219,28 +170,21 @@ def manager_for(order_ids):
         if o["order_id"] in order_ids:
             manager.add_order(o)
     return manager, list(manager.big_orders_dict.values()), wrapped
-
-
 def start_delivery_batch(order_ids):
     manager, batch, wrapped = manager_for(set(order_ids))
     manager.start_batch(batch)
     save_orders_file(ORDERS_PATH, manager, wrapped)
     refresh_orders_cache()
-
-
 def complete_delivery_batch(order_ids):
     manager, batch, wrapped = manager_for(set(order_ids))
     while manager.deliver_next_order(batch):
         pass
     save_orders_file(ORDERS_PATH, manager, wrapped)
     refresh_orders_cache()
-
-
 def build_full_trip_legs(nodes, raw_graph, route, plan, hub_coords):
     legs_payload = []
     legs = route.get("legs", [])
     stops = plan.get("route_stops", [])
-
     for idx, leg in enumerate(legs):
         road_coords = []
         path = leg.get("path", [])
@@ -252,20 +196,16 @@ def build_full_trip_legs(nodes, raw_graph, route, plan, hub_coords):
                 pt = [round(p[0], 5), round(p[1], 5)]
                 if not road_coords or road_coords[-1] != pt:
                     road_coords.append(pt)
-
         to_node = leg.get("to_node")
         inter_pt = [round(nodes[to_node][0], 5), round(nodes[to_node][1], 5)] if to_node in nodes else (road_coords[-1] if road_coords else None)
         if inter_pt and (not road_coords or road_coords[-1] != inter_pt):
             road_coords.append(inter_pt)
-
         stop = stops[idx] if idx < len(stops) else {}
         target = stop.get("target")
         is_return = (stop.get("order_id") is None)
-
         has_snap = False
         dest_pt = inter_pt
         dest_name = HUB_NAME if is_return else f"Intersection #{to_node}"
-
         if target and target.get("lat") is not None and target.get("lon") is not None:
             t_pt = [round(target["lat"], 5), round(target["lon"], 5)]
             dest_name = target.get("name", "Customer Home")
@@ -276,7 +216,6 @@ def build_full_trip_legs(nodes, raw_graph, route, plan, hub_coords):
             if abs(hub_coords[0] - inter_pt[0]) > 1e-5 or abs(hub_coords[1] - inter_pt[1]) > 1e-5:
                 has_snap = True
                 dest_pt = hub_coords
-
         dist_m = leg.get("cost", 0.0)
         legs_payload.append({
             "step": idx + 1,
@@ -293,8 +232,6 @@ def build_full_trip_legs(nodes, raw_graph, route, plan, hub_coords):
             "has_snap": has_snap,
         })
     return legs_payload
-
-
 def plan_landmark_navigation(road_graph, nodes, raw_graph, hub_node, hub_coords, landmark_item):
     dest_node = landmark_item["nearest_node"]
     start_stop = {
@@ -326,8 +263,6 @@ def plan_landmark_navigation(road_graph, nodes, raw_graph, hub_node, hub_coords,
     }
     legs_payload = build_full_trip_legs(nodes, raw_graph, route, plan, hub_coords)
     return plan, route, legs_payload
-
-
 MAP_TEMPLATE = r"""
 <!DOCTYPE html>
 <html>
@@ -451,7 +386,6 @@ MAP_TEMPLATE = r"""
 </div>
 <div id="toast" class="toast"></div>
 <div id="panel" class="card panel"></div>
-
 <script>
 const STATIC = __STATIC__;
 const STATE = __STATE__;
@@ -459,7 +393,6 @@ const { roads, places, hub } = STATIC;
 const { stage, batch, legs, totalDist, totalMin, pending, initialDark, navMode } = STATE;
 const regionBounds = L.latLngBounds(STATIC.bounds);
 let isMobile = window.innerWidth <= 640;
-
 const map = L.map('map', {
   zoomControl: false, attributionControl: false, zoomSnap: 0.25, maxZoom: 19,
   scrollWheelZoom: true, touchZoom: true, doubleClickZoom: true,
@@ -471,7 +404,6 @@ map.fitBounds(regionBounds, {
   paddingBottomRight: isMobile ? [18, 90] : [60, 50]
 });
 map.setMinZoom(map.getZoom() - 1);
-
 let resizeFrame = null;
 window.addEventListener('resize', () => {
   if (resizeFrame) cancelAnimationFrame(resizeFrame);
@@ -480,7 +412,6 @@ window.addEventListener('resize', () => {
     map.invalidateSize({ animate: false, pan: false });
   });
 });
-
 function vectorBase(style) {
   try { return L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/' + style }); }
   catch (e) { return L.layerGroup(); }
@@ -494,12 +425,10 @@ function setBase(name) {
   if (base) map.removeLayer(base);
   try { base = makers[name]().addTo(map); } catch (e) { base = null; }
 }
-
 const connectorLayer = L.layerGroup().addTo(map);
 const casingLayer = L.layerGroup().addTo(map);
 const fillLayer = L.layerGroup().addTo(map);
 const laneLayer = L.layerGroup().addTo(map);
-
 const roadLines = roads.map(r => {
   const main = r.name && (r.dist > 110 || r.name.includes('St') || r.name.includes('Axis'));
   const style = { lineCap: 'round', lineJoin: 'round' };
@@ -509,7 +438,6 @@ const roadLines = roads.map(r => {
   if (r.name) fill.bindTooltip(r.name, { sticky: true, direction: 'top' });
   return { casing, fill, lane, main };
 });
-
 const connectorLines = [];
 places.forEach(p => {
   if (!p.nearest_pt) return;
@@ -520,7 +448,6 @@ places.forEach(p => {
   const dot = L.circleMarker(p.nearest_pt, { radius: isHub ? 3.5 : 2.3, weight: 1.2, fillOpacity: 1, interactive: false }).addTo(connectorLayer);
   connectorLines.push({ line, dot, isHub });
 });
-
 const roadColors = {
   light: { casing: '#94a3b8', main: '#f8fafc', minor: '#ffffff', lane: '#cbd5e1', conn: '#64748b', hubConn: '#111827' },
   sat:   { casing: '#0f172a', main: '#334155', minor: '#475569', lane: '#facc15', conn: '#e2e8f0', hubConn: '#facc15' },
@@ -539,19 +466,16 @@ function paintRoads(mode) {
     cl.dot.setStyle({ color: col, fillColor: '#ffffff' });
   });
 }
-
 document.body.classList.toggle('dark', initialDark);
 setBase('map');
 paintRoads(initialDark ? 'dark' : 'light');
 setTimeout(() => map.invalidateSize({ animate: false, pan: false }), 120);
-
 document.querySelectorAll('[data-base]').forEach(btn => btn.onclick = () => {
   const name = btn.dataset.base;
   setBase(name);
   paintRoads(name === 'sat' ? 'sat' : (initialDark ? 'dark' : 'light'));
   document.querySelectorAll('[data-base]').forEach(b => b.classList.toggle('active', b === btn));
 });
-
 const icons = {
   home:     ['#475569', '<path d="M12 4L4 11h2.5v8h4v-5h3v5h4v-8H20L12 4z"/>', 24, 220],
   mosque:   ['#16a34a', '<path d="M12 2.5v2.5c3.6 1.3 5.5 3.6 5.5 6.5h-11c0-2.9 1.9-5.2 5.5-6.5zM5 12.5h14v8.5h-5v-4a2 2 0 00-4 0v4H5v-8.5z"/>', 28, 520],
@@ -574,7 +498,6 @@ places.forEach(p => {
   if (p.kind !== 'hub' && p.kind !== 'home') m.bindTooltip(info, { direction: 'top', offset: [0, -10] });
   m.bindPopup(info);
 });
-
 const $ = id => document.getElementById(id);
 const panel = $('panel');
 const chip = p => `<span class="chip p${p}">${{1:'URGENT',2:'HIGH',3:'NORMAL'}[p] || 'P'+p}</span>`;
@@ -587,7 +510,6 @@ const fitPadding = () => ({ paddingTopLeft: isMobile ? [20, 145] : [380, 60], pa
 let follow = false;
 function setFollow(on) { follow = on; $('btnFollow').classList.toggle('active', on); }
 $('btnOverview').onclick = () => { setFollow(false); map.fitBounds(overviewBounds, fitPadding()); };
-
 if (stage === 'idle') {
   panel.style.display = 'flex';
   panel.innerHTML = `<div class="panel-head"><div class="title">${pending ? 'Ready for deliveries' : 'Queue is empty'}</div><div class="muted">${pending} pending order(s) • Hub: Gad Restaurant</div></div>`;
@@ -599,7 +521,6 @@ if (stage === 'batch_ready' && batch.length > 0) {
   homes.forEach(pt => L.circleMarker(pt, { radius: 16, color: '#1a73e8', weight: 2.5, fillOpacity: 0.14 }).addTo(map));
   if (homes.length) { overviewBounds = L.latLngBounds(homes.concat([hub])); map.fitBounds(overviewBounds, fitPadding()); }
 }
-
 if (stage === 'delivering' && legs.length > 0) {
   const isLandmarkNav = (navMode === 'landmark');
   const orderLegs = isLandmarkNav ? legs : legs.filter(l => !l.is_return);
@@ -609,17 +530,13 @@ if (stage === 'delivering' && legs.length > 0) {
   $('btnFollow').style.display = 'block';
   $('btnFollow').onclick = () => setFollow(!follow);
   map.on('dragstart', () => setFollow(false));
-
   panel.innerHTML = `<div class="panel-head"><div class="eta"><span id="etaMin">${totalMin}</span> min<small id="etaDist">${fmtDist(totalDist)} left</small></div><div class="muted" id="etaArrive"></div><div class="progress"><i id="bar"></i></div></div><div class="ctrl-row"><button id="btnPause" class="ctrl-btn">Pause</button><button id="spd1" class="ctrl-btn active">1x</button><button id="spd2" class="ctrl-btn">2x</button><button id="spd3" class="ctrl-btn">3x</button></div><div class="stop-list">${orderLegs.map((l, i) => `<div id="row-${i}" class="stop-row"><div id="badge-${i}" class="s-badge">${i + 1}</div><div class="grow"><div class="name">${l.name}</div><div class="muted">${isLandmarkNav ? 'Landmark Nav' : '#' + l.order_id} • <span id="stat-${i}">${fmtDist(l.dist_m)} • ${l.eta_min} min</span>${l.has_snap ? ' • Snap' : ''}</div></div>${isLandmarkNav ? '<span class="chip p3">NAV</span>' : chip(l.priority)}</div>`).join('')}</div><div class="legend-row"><span><i style="background:#1a73e8"></i>Route</span><span><i style="background:#f29900"></i>Snap</span><span><i style="background:#9aa0a6"></i>Driven</span></div>`;
-
   const arrive = new Date(Date.now() + totalMin * 60000);
   $('etaArrive').textContent = 'Trip ends about ' + arrive.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
   const key = p => p[0].toFixed(5) + ',' + p[1].toFixed(5);
   const edgeName = {}, degree = {};
   roads.forEach(r => { for (let i = 0; i < r.pts.length - 1; i++) { const a = key(r.pts[i]), b = key(r.pts[i + 1]); edgeName[a + '|' + b] = edgeName[b + '|' + a] = r.name; degree[a] = (degree[a] || 0) + 1; degree[b] = (degree[b] || 0) + 1; } });
   const nameOf = (a, b) => edgeName[key(a) + '|' + key(b)] || '';
-
   function maneuversOf(pts) {
     const out = []; let along = 0;
     for (let i = 1; i < pts.length - 1; i++) {
@@ -630,7 +547,6 @@ if (stage === 'delivering' && legs.length > 0) {
     }
     return out;
   }
-
   const allPts = [hub];
   legs.forEach(leg => {
     leg.road_coords.forEach(pt => allPts.push(pt));
@@ -639,18 +555,15 @@ if (stage === 'delivering' && legs.length > 0) {
   });
   overviewBounds = L.latLngBounds(allPts);
   map.fitBounds(overviewBounds, fitPadding());
-
   const casing = L.polyline([], { color: '#fff', weight: 10, opacity: 0.95, interactive: false }).addTo(map);
   const active = L.polyline([], { color: '#1a73e8', weight: 6.5, opacity: 1, interactive: false }).addTo(map);
   const driven = L.polyline([], { color: '#9aa0a6', weight: 4.5, opacity: 1, interactive: false }).addTo(map);
-
   const firstRoadPt = legs[0].road_coords[0] || hub;
   const hubHasSnap = (Math.abs(hub[0] - firstRoadPt[0]) > 1e-5 || Math.abs(hub[1] - firstRoadPt[1]) > 1e-5);
   if (hubHasSnap) {
     L.polyline([hub, firstRoadPt], { color: '#f29900', weight: 3, dashArray: '3, 6' }).addTo(map);
     L.circleMarker(firstRoadPt, { radius: 4.5, color: '#f29900', weight: 2.5, fillColor: '#fff', fillOpacity: 1 }).addTo(map).bindTooltip('Gad Restaurant Nearest Node', { direction: 'top' });
   }
-
   let n = 0;
   legs.forEach((leg, i) => {
     if ((!isLandmarkNav && leg.is_return) || !leg.dest) return;
@@ -663,11 +576,9 @@ if (stage === 'delivering' && legs.length > 0) {
     const snapTxt = leg.has_snap ? `Nearest Intersection #${leg.to_node} → Destination` : `At Intersection #${leg.to_node}`;
     L.marker(leg.dest, { icon, zIndexOffset: 650 }).addTo(map).bindPopup(`<b>${isLandmarkNav ? 'Destination' : 'Stop #' + n}</b><br>${leg.name}<br><small>${snapTxt}</small>`);
   });
-
   const carSvg = `<div class="car-wrap"><svg id="carRot" width="22" height="34" viewBox="0 0 26 40"><rect x="3" y="2" width="20" height="36" rx="8" fill="#111827" stroke="#fff" stroke-width="2"/><path d="M6.5 13q6.5-4 13 0l-1.5 5h-10z" fill="#8ab4f8"/><rect x="7.5" y="28" width="11" height="4" rx="1.5" fill="#8ab4f8"/><circle cx="8" cy="5.5" r="1.6" fill="#fde293"/><circle cx="18" cy="5.5" r="1.6" fill="#fde293"/></svg></div>`;
   const startPt = hubHasSnap ? hub : firstRoadPt;
   const car = L.marker(startPt, { icon: L.divIcon({ className: '', html: carSvg, iconSize: [42, 42], iconAnchor: [21, 21] }), zIndexOffset: 1000 }).addTo(map);
-
   const timeline = [];
   let roadTotal = 0, legAlong = 0;
   function pushSegment(p1, p2, legIdx, phase, arrivedLast) {
@@ -682,7 +593,6 @@ if (stage === 'delivering' && legs.length > 0) {
     }
     roadTotal += len; legAlong += len;
   }
-
   if (hubHasSnap) pushSegment(hub, firstRoadPt, 0, 'hub_out', false);
   legs.forEach((leg, legIdx) => {
     const pts = leg.road_coords; legAlong = 0; leg.maneuvers = maneuversOf(pts);
@@ -694,13 +604,10 @@ if (stage === 'delivering' && legs.length > 0) {
       if (legIdx < legs.length - 1) pushSegment(leg.dest, leg.inter_pt, legIdx, 'snap_out', false);
     } else if (pts.length === 1) pushSegment(pts[0], pts[0], legIdx, 'road', isFinalStop);
   });
-
   let activeLeg = -1, activePhase = '', frameIdx = 0, pauseTicks = 0, isPaused = false, speed = 1, timer = null;
   $('btnPause').onclick = () => { isPaused = !isPaused; $('btnPause').textContent = isPaused ? 'Resume' : 'Pause'; };
   [1, 2, 3].forEach(v => $('spd' + v).onclick = () => { speed = v; [1, 2, 3].forEach(x => $('spd' + x).classList.toggle('active', x === v)); startLoop(); });
-
   function setBanner(dist, street, turn, ctx) { $('navDist').textContent = dist; $('navStreet').textContent = street; $('navCtx').textContent = ctx; $('navArrow').style.transform = `rotate(${turn}deg)`; }
-
   function tick() {
     if (isPaused) return;
     if (pauseTicks > 0) { pauseTicks--; return; }
@@ -757,8 +664,6 @@ if (stage === 'delivering' && legs.length > 0) {
 </body>
 </html>
 """
-
-
 def render_navigation_map(static_map_json, stage, batch, plan, legs_payload, pending_count, dark_mode, nav_mode="delivery"):
     state_payload = {
         "stage": stage,
@@ -773,8 +678,6 @@ def render_navigation_map(static_map_json, stage, batch, plan, legs_payload, pen
     state_json = json.dumps(state_payload, separators=(",", ":")).replace("</", "<\\/")
     html_out = MAP_TEMPLATE.replace("__STATIC__", static_map_json).replace("__STATE__", state_json)
     components.html(html_out, height=600, scrolling=False)
-
-
 @st.dialog("New Delivery Order", width="small")
 def add_order_dialog(customer_homes):
     components.html(
@@ -798,7 +701,6 @@ def add_order_dialog(customer_homes):
     selected_home = st.selectbox("Customer Home Address", customer_homes)
     priority_map = {"Priority 1 — Urgent": 1, "Priority 2 — High": 2, "Priority 3 — Normal": 3}
     selected_prio = st.selectbox("Priority Level", list(priority_map.keys()))
-
     if st.button("Confirm Order", type="primary", use_container_width=True):
         orders, wrapped = get_orders_cached()
         next_id = max([o["order_id"] for o in orders], default=100) + 1
@@ -811,23 +713,17 @@ def add_order_dialog(customer_homes):
         else:
             st.session_state.pending_toast = f"Order #{next_id} added to queue."
             st.rerun(scope="app")
-
-
 @st.fragment
 def add_order_trigger(customer_homes, label="+ Add"):
     if st.button(label, use_container_width=True):
         add_order_dialog(customer_homes)
-
-
 (
     nodes, raw_graph, road_graph, get_dist,
     customer_homes, navigable_landmarks, hub_coords, hub_node, static_map_json
 ) = load_city_engine()
-
 if "session_initialized" not in st.session_state:
     reset_stale_in_progress_orders()
     st.session_state.session_initialized = True
-
 for key, default in [
     ("view", "live"), ("stage", "idle"), ("nav_mode", "delivery"),
     ("batch", []), ("plan", None), ("route", None), ("legs_payload", None),
@@ -836,18 +732,15 @@ for key, default in [
 ]:
     if key not in st.session_state:
         st.session_state[key] = default
-
 if st.session_state.pending_toast:
     st.toast(st.session_state.pending_toast)
     st.session_state.pending_toast = None
-
 orders_list, _ = get_orders_cached()
 stage = st.session_state.stage
 nav_mode = st.session_state.nav_mode
 is_live = (st.session_state.view == "live")
 dark = st.session_state.dark_mode
 pending_count = len([o for o in orders_list if (o.get("status") or "pending") == "pending"])
-
 bg_live    = "#0f131a" if dark else "#ffffff"
 bg_orders  = "#0b0e14" if dark else "#f4f6f8"
 card_bg    = "#141923" if dark else "#ffffff"
@@ -864,20 +757,17 @@ input_bd   = "#2d3748" if dark else "#cbd5e1"
 mark_bg    = "#1e293b" if dark else "#111827"
 mark_fg    = "#f8fafc" if dark else "#ffffff"
 pill_bg    = "#161d2b" if dark else "#f8fafc"
-
 st.markdown(f"""
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap');
   html, body, [class*="css"] {{ font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }}
   #MainMenu, footer, header, [data-testid="stToolbar"] {{ visibility: hidden; display: none; }}
   div[data-testid="stElementContainer"]:has(style) {{ display: none !important; }}
-
   html, body, [data-testid="stAppViewContainer"], .stApp, [data-testid="stMain"] {{
     width: 100% !important; overflow-x: hidden !important;
     {"height: 100dvh !important; max-height: 100dvh !important; overflow-y: hidden !important;" if is_live else "min-height: 100dvh !important; overflow-y: auto !important;"}
   }}
   .stApp {{ background: {bg_live if is_live else bg_orders} !important; color: {text_main} !important; }}
-
   [data-testid="stMainBlockContainer"], .block-container {{
     padding: {"0.55rem 0 0 0" if is_live else "1.1rem 1.5rem 1.5rem 1.5rem"} !important;
     max-width: 100% !important; width: 100% !important; margin: 0 !important; overflow-x: hidden !important;
@@ -886,11 +776,9 @@ st.markdown(f"""
   .block-container > div[data-testid="stVerticalBlock"] {{
     {"flex: 1 1 auto !important; height: 100% !important; width: 100% !important; min-height: 0 !important; display: flex !important; flex-direction: column !important; gap: 0.55rem !important;" if is_live else "gap: 0.85rem !important;"}
   }}
-
   {"[data-testid='stHorizontalBlock'] { flex: 0 0 auto !important; width: 100% !important; padding: 0 1rem; gap: 0.65rem !important; align-items: center !important; } [data-testid='stColumn'] [data-testid='stHorizontalBlock'] { padding: 0; gap: 0.5rem !important; }" if is_live else ""}
   {"div[data-testid='stElementContainer']:has(iframe) { flex: 1 1 0 !important; width: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; display: flex !important; flex-direction: column !important; }" if is_live else ""}
   {"div[data-testid='stElementContainer']:has(iframe) > iframe { flex: 1 1 auto !important; width: 100% !important; height: 100% !important; min-height: 0 !important; display: block !important; border: none !important; }" if is_live else ""}
-
   .st-key-landmark_bar [data-testid="stHorizontalBlock"] {{
     flex-wrap: nowrap !important;
     gap: 0.5rem !important;
@@ -899,16 +787,13 @@ st.markdown(f"""
   .st-key-landmark_bar [data-testid="stColumn"] {{
     min-width: 0 !important;
   }}
-
   @media (max-width: 640px) {{
     .block-container {{ padding: {"0.6rem 0 0 0" if is_live else "0.95rem 0.9rem 1.2rem 0.9rem"} !important; }}
     {"[data-testid='stHorizontalBlock'] { flex-direction: row !important; flex-wrap: wrap !important; row-gap: 0.65rem !important; column-gap: 0.45rem !important; padding: 0 0.65rem 0.15rem 0.65rem !important; } [data-testid='stColumn'] { min-width: 0 !important; flex: 1 1 0 !important; width: auto !important; } [data-testid='stColumn']:first-child { flex-basis: 100% !important; margin-bottom: 0.15rem !important; } [data-testid='stColumn']:nth-child(2) { flex-basis: 100% !important; } [data-testid='stColumn'] [data-testid='stColumn']:first-child, [data-testid='stColumn'] [data-testid='stColumn']:nth-child(2) { flex-basis: 0 !important; margin-bottom: 0 !important; }" if is_live else ""}
     {".st-key-landmark_bar [data-testid='stHorizontalBlock'] { flex-wrap: nowrap !important; row-gap: 0 !important; gap: 0.4rem !important; padding: 0 0.65rem !important; } .st-key-landmark_bar [data-testid='stColumn'] { flex-basis: auto !important; margin-bottom: 0 !important; } .st-key-landmark_bar [data-testid='stColumn']:first-child { flex: 1 1 auto !important; } .st-key-landmark_bar [data-testid='stColumn']:last-child { flex: 0 0 74px !important; }" if is_live else ""}
     {"div.stButton > button { padding: 0.3rem 0.45rem !important; min-height: 36px !important; } div.stButton > button p { font-size: 0.76rem !important; }" if is_live else ""}
   }}
-
   label, p {{ color: {text_main} !important; }}
-
   div[data-testid="stToast"],
   div[data-testid="stToastContainer"] div[data-testid="stToast"] {{
     background-color: #ffffff !important;
@@ -920,7 +805,6 @@ st.markdown(f"""
     color: #111827 !important;
     font-weight: 600 !important;
   }}
-
   div[data-testid="stAlert"],
   div[data-testid="stAlertContainer"] {{
     background-color: #fef3c7 !important;
@@ -932,7 +816,6 @@ st.markdown(f"""
     color: #111827 !important;
     font-weight: 600 !important;
   }}
-
   div[role="dialog"] > div,
   div[data-testid="stDialog"] > div > div {{
     background-color: #ffffff !important;
@@ -953,7 +836,6 @@ st.markdown(f"""
     color: #ffffff !important;
     -webkit-text-fill-color: #ffffff !important;
   }}
-
   div[data-baseweb="input"] > div, div[data-baseweb="base-input"], div[data-baseweb="select"] > div {{
     background-color: #ffffff !important; border-color: {input_bd} !important; border-radius: 12px !important; color: #111827 !important;
   }}
@@ -961,7 +843,6 @@ st.markdown(f"""
     background-color: #ffffff !important; color: #111827 !important; -webkit-text-fill-color: #111827 !important; caret-color: #111827 !important;
   }}
   div[data-baseweb="input"] input::placeholder {{ color: #6b7280 !important; -webkit-text-fill-color: #6b7280 !important; }}
-
   div.stButton > button {{
     border-radius: 999px !important; font-weight: 700 !important; min-height: 38px !important; padding: 0.35rem 0.6rem !important;
     background: {btn_bg} !important; color: {text_main} !important; border: 1px solid {border_c} !important;
@@ -972,15 +853,12 @@ st.markdown(f"""
   div.stButton > button[kind="primary"] {{ background: {pri_bg} !important; color: #ffffff !important; border-color: transparent !important; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22); }}
   div.stButton > button[kind="primary"]:hover {{ background: {pri_hov} !important; }}
   div.stButton > button:disabled {{ opacity: 0.45; box-shadow: none; }}
-
   div.stFormSubmitButton > button {{ border-radius: 999px !important; min-height: 38px !important; background: {pri_bg} !important; border: none !important; }}
   div.stFormSubmitButton > button p {{ color: #ffffff !important; font-weight: 700; }}
-
   .st-key-orders_header [data-testid="stHorizontalBlock"] {{ gap: 0.65rem !important; align-items: center !important; }}
   .st-key-order_actions [data-testid="stHorizontalBlock"], [data-testid="stForm"] [data-testid="stHorizontalBlock"] {{ flex-wrap: nowrap !important; gap: 0.65rem !important; align-items: flex-end !important; }}
   .st-key-order_actions [data-testid="stColumn"], [data-testid="stForm"] [data-testid="stColumn"] {{ min-width: 0 !important; }}
   [data-testid="stForm"] [data-testid="stColumn"]:last-child {{ flex: 0 0 120px !important; }}
-
   @media (max-width: 640px) {{
     .st-key-orders_header [data-testid="stHorizontalBlock"] {{ flex-direction: row !important; flex-wrap: wrap !important; row-gap: 0.85rem !important; column-gap: 0.5rem !important; }}
     .st-key-orders_header [data-testid="stColumn"] {{ min-width: 0 !important; flex: 1 1 0 !important; width: auto !important; }}
@@ -992,7 +870,6 @@ st.markdown(f"""
     .kpis {{ gap: 8px; }} .kpi {{ padding: 10px 12px; }} .kpi b {{ font-size: 1.25rem; }}
     .orders th, .orders td {{ padding: 9px 8px; font-size: 0.76rem; }}
   }}
-
   /* Bespoke Dispatch Brand Lockup */
   [data-testid="stHorizontalBlock"] [data-testid="stMarkdownContainer"] {{ margin: 0 !important; padding: 0 !important; display: flex; align-items: center; overflow: visible !important; }}
   .brand-lockup {{
@@ -1034,12 +911,10 @@ st.markdown(f"""
     .brand-sub {{ font-size: 0.58rem; }}
     .queue-pill {{ margin-left: auto; font-size: 0.68rem; padding: 3px 8px; }}
   }}
-
   .kpis {{ display: flex; gap: 12px; margin-bottom: 0.5rem; }}
   .kpi {{ flex: 1; background: {card_bg}; border: 1px solid {border_c}; border-radius: 16px; padding: 12px 16px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }}
   .kpi b {{ display: block; font-size: 1.5rem; color: {text_main}; }}
   .kpi span {{ font-size: 0.78rem; color: {text_sub}; font-weight: 600; }}
-
   .orders {{ margin-bottom: 0.75rem; max-height: 430px; overflow-y: auto; overflow-x: auto; background: {card_bg}; border: 1px solid {border_c}; border-radius: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }}
   .orders table {{ width: 100%; border-collapse: collapse; margin: 0; }}
   .orders th {{ position: sticky; top: 0; z-index: 2; background: {th_bg}; text-align: left; font-size: 0.73rem; font-weight: 800; letter-spacing: 0.05em; color: {text_sub}; text-transform: uppercase; padding: 12px 14px; border: none; border-bottom: 2px solid {th_border}; }}
@@ -1051,12 +926,9 @@ st.markdown(f"""
   .pending {{ background: #fef7e0; color: #8a6100; }} .in-progress {{ background: #e8f0fe; color: #1967d2; }}
 </style>
 """, unsafe_allow_html=True)
-
-
 def render_orders_table(rows):
     base_cols = ["order_id", "name", "priority", "status"]
     cols = base_cols + [k for k in dict.fromkeys(k for r in rows for k in r) if k not in base_cols]
-
     def cell(col, value):
         text = html.escape(str("" if value is None else value))
         if col == "priority":
@@ -1066,23 +938,17 @@ def render_orders_table(rows):
             text = text or "pending"
             return f'<span class="tag {text.replace(" ", "-")}">{text}</span>'
         return text
-
     head = "".join(f"<th>{html.escape(c.replace('_', ' '))}</th>" for c in cols)
     body = "".join(
         "<tr>" + "".join(f"<td>{cell(c, r.get(c))}</td>" for c in cols) + "</tr>" for r in rows
     ) or f'<tr><td colspan="{len(cols)}">No orders to show.</td></tr>'
     st.markdown(f'<div class="orders"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>',
                 unsafe_allow_html=True)
-
-
-# ==========================================================
 # VIEW 1: LIVE DISPATCH MAP
-# ==========================================================
 if is_live:
     c_brand, c_act, c_ord, c_add, c_theme = st.columns(
         [2.15, 2.15, 0.78, 0.78, 0.72], gap="small", vertical_alignment="center"
     )
-
     with c_brand:
         st.markdown(
             f'<div class="brand-lockup">'
@@ -1103,7 +969,6 @@ if is_live:
             f'</div>',
             unsafe_allow_html=True,
         )
-
     with c_act:
         if stage == "idle":
             max_batch = min(16, pending_count)
@@ -1173,23 +1038,18 @@ if is_live:
                     st.session_state.stage = "idle"
                     st.session_state.pending_toast = "Batch marked as Delivered."
                     st.rerun()
-
     with c_ord:
         if st.button("Orders", use_container_width=True):
             st.session_state.view = "orders"
             st.rerun()
-
     with c_add:
         add_order_trigger(customer_homes, label="+ Add")
-
     with c_theme:
         if st.button("Light" if dark else "Night", use_container_width=True):
             toggle_theme()
-
     if stage != "delivering":
         by_name = {item["name"]: item for item in navigable_landmarks}
         all_names = [item["name"] for item in navigable_landmarks]
-
         n1, n2 = st.container(key="landmark_bar").columns([4.0, 0.85], gap="small", vertical_alignment="center")
         with n1:
             if all_names:
@@ -1221,7 +1081,6 @@ if is_live:
                 st.session_state.nav_mode = "landmark"
                 st.session_state.stage = "delivering"
                 st.rerun()
-
     render_navigation_map(
         static_map_json,
         stage=stage,
@@ -1232,11 +1091,8 @@ if is_live:
         dark_mode=dark,
         nav_mode=nav_mode,
     )
-
 else:
-    # ==========================================================
     # VIEW 2: ORDER MANAGEMENT (BST)
-    # ==========================================================
     h1, h2, h3, h4 = st.container(key="orders_header").columns(
         [3.0, 1.0, 1.0, 0.8], gap="small", vertical_alignment="center"
     )
@@ -1271,7 +1127,6 @@ else:
     with h4:
         if st.button("Light" if dark else "Night", use_container_width=True):
             toggle_theme()
-
     counts = {s: sum((o.get("status") or "pending") == s for o in orders_list)
               for s in ("pending", "in progress", "delivered")}
     st.markdown(
@@ -1280,21 +1135,17 @@ else:
         ) + "</div>",
         unsafe_allow_html=True,
     )
-
     order_table = BinarySearchST()
     for o in orders_list:
         order_table.put(o["order_id"], o)
     all_orders = [order_table.get(k) for k in order_table.keys()]
-
     sort_by = st.radio("Display Order", ["Order ID (BST)", "Priority"], horizontal=True)
-
     with st.form("order_search", border=False):
         s1, s2 = st.columns([4, 1], vertical_alignment="bottom")
         with s1:
             search_q = st.text_input("Search by Order ID (BST)", placeholder="e.g. 101").strip()
         with s2:
             st.form_submit_button("Search", use_container_width=True)
-
     if search_q.isdigit():
         found = order_table.get(int(search_q))
         displayed = [found] if found else []
@@ -1306,9 +1157,7 @@ else:
         displayed = all_orders
         if sort_by == "Priority":
             displayed = sorted(displayed, key=lambda o: (o["priority"], o["order_id"]))
-
     render_orders_table(displayed)
-
     if orders_list:
         all_ids = order_table.keys()
         e1, e2, e3, e4 = st.container(key="order_actions").columns(
