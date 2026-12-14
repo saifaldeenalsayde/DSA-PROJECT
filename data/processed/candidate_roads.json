@@ -1,0 +1,34 @@
+[
+  {
+    "id": 410,
+    "from": 0,
+    "to": 19,
+    "weight": 314.02,
+    "name": "Future South-Central Link",
+    "oneway": true
+  },
+  {
+    "id": 411,
+    "from": 19,
+    "to": 0,
+    "weight": 314.02,
+    "name": "Future South-Central Link",
+    "oneway": true
+  },
+  {
+    "id": 412,
+    "from": 19,
+    "to": 119,
+    "weight": 717.56,
+    "name": "Future East Corridor Flyover",
+    "oneway": true
+  },
+  {
+    "id": 413,
+    "from": 119,
+    "to": 19,
+    "weight": 717.56,
+    "name": "Future East Corridor Flyover",
+    "oneway": true
+  }
+]
