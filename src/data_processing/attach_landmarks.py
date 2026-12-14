@@ -68,8 +68,7 @@ def main(
         {"id": 50, "name": "Customer Home #45 - East Corridor North Villa 3", "name_ar": "منزل عميل #45 - فيلا 3 الممر الشرقي العلوي", "category": "home", "lat": 30.00045, "lon": 31.42145},
         {"id": 51, "name": "Customer Home #46 - East Corridor South Villa 1", "name_ar": "منزل عميل #46 - فيلا 1 الممر الشرقي السفلي", "category": "home", "lat": 29.99945, "lon": 31.41975},
         {"id": 52, "name": "Customer Home #47 - East Corridor South Villa 2", "name_ar": "منزل عميل #47 - فيلا 2 الممر الشرقي السفلي", "category": "home", "lat": 29.99915, "lon": 31.42055},
-        {"id": 53, "name": "Customer Home #48 - South West Long Road Villa 1", "name_ar": "منزل عميل #48 - فيلا 1 الطريق الجنوبي الغربي", "category": "home", "lat": 29.99965, "lon": 31.41065},
-        {"id": 54, "name": "Customer Home #49 - South West Long Road Villa 2", "name_ar": "منزل عميل #49 - فيلا 2 الطريق الجنوبي الغربي", "category": "home", "lat": 29.99915, "lon": 31.41125},
+        {"id": 53, "name": "Customer Home #48 - South West Long Road Villa 1", "name_ar": "منزل عميل #48 - فيلا 1 الطريق الجنوبي الغربي", "category": "home", "lat": 29.99985, "lon": 31.41194},        {"id": 54, "name": "Customer Home #49 - South West Long Road Villa 2", "name_ar": "منزل عميل #49 - فيلا 2 الطريق الجنوبي الغربي", "category": "home", "lat": 29.99915, "lon": 31.41125},
         {"id": 55, "name": "Customer Home #50 - South West Long Road Villa 3", "name_ar": "منزل عميل #50 - فيلا 3 الطريق الجنوبي الغربي", "category": "home", "lat": 29.99865, "lon": 31.41185},
         {"id": 56, "name": "Customer Home #51 - South Avenue House 8", "name_ar": "منزل عميل #51 - بيت 8 وسط الشارع الجنوبي", "category": "home", "lat": 29.99815, "lon": 31.41595},
     ]
