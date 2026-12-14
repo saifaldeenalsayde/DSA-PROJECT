@@ -1161,7 +1161,7 @@ st.markdown(f"""
     background: #10b981; flex: none;
   }}
   @media (max-width: 640px) {{
-    .brand-lockup {{ width: 100%; justify-content: space-between; min-height: 32px; padding: 0 2px; }}
+    .brand-lockup {{ width: 100%; justify-content: flex-start; min-height: 32px; padding: 0 2px; }}
     .brand-mark {{ width: 28px; height: 28px; }}
     .brand-title {{ font-size: 0.96rem; }}
     .brand-sub {{ font-size: 0.58rem; }}
@@ -1452,7 +1452,7 @@ else:
         if search_q:
             st.warning("Order ID must be a number.")
         displayed = all_orders
-        if sort_by == "Priority (Merge Sort)":
+        if sort_by == "Priority":
             prio_pairs = [(o["priority"], o["order_id"]) for o in all_orders]
             sorted_res = merge_sort(prio_pairs)
             if sorted_res is not None:
