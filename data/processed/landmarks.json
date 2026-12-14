@@ -524,10 +524,10 @@
     "name": "Customer Home #48 - South West Long Road Villa 1",
     "name_ar": "منزل عميل #48 - فيلا 1 الطريق الجنوبي الغربي",
     "category": "home",
-    "lat": 29.99965,
-    "lon": 31.41065,
+    "lat": 29.99985,
+    "lon": 31.41194,
     "nearest_node_id": 71,
-    "snap_distance_m": 128.19
+    "snap_distance_m": 49.38
   },
   {
     "id": 54,
