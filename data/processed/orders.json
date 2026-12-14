@@ -3,25 +3,25 @@
     "order_id": 101,
     "name": "Customer Home #45 - East Corridor North Villa 3",
     "priority": 1,
-    "status": "pending"
+    "status": "delivered"
   },
   {
     "order_id": 102,
     "name": "Customer Home #4 - Al Nobari St",
     "priority": 2,
-    "status": "pending"
+    "status": "delivered"
   },
   {
     "order_id": 103,
     "name": "Customer Home #15 - East Compound Villa 9",
     "priority": 1,
-    "status": "pending"
+    "status": "delivered"
   },
   {
     "order_id": 104,
     "name": "Customer Home #20 - East Garden Villa 3",
     "priority": 1,
-    "status": "pending"
+    "status": "delivered"
   },
   {
     "order_id": 105,
