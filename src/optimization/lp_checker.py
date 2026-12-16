@@ -27,27 +27,27 @@ def pivot(table, BV, p_row, p_col):
         if i == p_row:
             continue
         f = table[i][p_col]
-        if abs(f) > 1e-12:
+        if abs(f) > EPS:
             for j in range(cols):
                 table[i][j] -= f * table[p_row][j]
-            if -1e-12 < table[i][cols - 1] < 0.0:
+            if -EPS < table[i][cols - 1] < 0.0:
                 table[i][cols - 1] = 0.0
     BV[p_row] = p_col
 
 def simplex(table, BV):
-    m = len(table) - 1
+    f = len(table) - 1
     sol = len(table[0]) - 1
-    for _ in range(5000):
+    for i in range(5000):
         p_col = -1
         for j in range(sol):
-            if table[m][j] < -EPS:
+            if table[f][j] < -EPS:
                 p_col = j
                 break
         if p_col == -1:
             return True
         p_row = -1
         min_r = float("inf")
-        for i in range(m):
+        for i in range(f):
             val = table[i][p_col]
             if val > EPS:
                 r = table[i][sol] / val
@@ -90,7 +90,7 @@ def two_phase(C, A_le, B_le, A_eq, B_eq):
             table[m][j] -= table[i][j]
     if not simplex(table, BV):
         return None, None
-    if -table[m][sol] > 1e-6:
+    if -table[m][sol] > EPS:
         return None, None
     rows = []
     for i in range(m):
@@ -117,7 +117,7 @@ def two_phase(C, A_le, B_le, A_eq, B_eq):
         f_row[j] = C[j]
     for i in range(len(rows)):
         bv = BV2[i]
-        if bv < n and abs(C[bv]) > 1e-12:
+        if bv < n and abs(C[bv]) > EPS:
             for j in range(sol2 + 1):
                 f_row[j] -= C[bv] * table2[i][j]
     table2.append(f_row)
@@ -147,9 +147,6 @@ def lp_check_group(start_stop, group_stops, get_distance, speed_mps, mst_time):
                 continue
             x_idx.put((i, j), len(C))
             C.append(d / speed_mps)
-    num_x = len(C)
-    for _ in range(k):
-        C.append(0.0)
     n = len(C)
     A_eq, B_eq = [], []
     A_le, B_le = [], []
@@ -176,57 +173,71 @@ def lp_check_group(start_stop, group_stops, get_distance, speed_mps, mst_time):
                 row[col] = 1.0
         A_le.append(row)
         B_le.append(1.0)
-    for i in range(1, k + 1):
-        for j in range(1, k + 1):
-            if i == j:
-                continue
-            col = x_idx.get((i, j))
-            if col is None:
-                continue
-            row = [0.0] * n
-            row[num_x + i - 1] = 1.0
-            row[num_x + j - 1] = -1.0
-            row[col] = float(k)
-            A_le.append(row)
-            B_le.append(float(k - 1))
-    for i in range(1, k + 1):
-        row = [0.0] * n
-        row[num_x + i - 1] = 1.0
-        A_le.append(row)
-        B_le.append(float(k - 1))
     best = [mst_time, None]
-    def get_route(x):
+    def extract_path_and_cycles(x):
         next_stop = HashTable()
         for i in range(k + 1):
             for j in range(1, k + 1):
                 col = x_idx.get((i, j))
                 if col is not None and x[col] > 0.5:
                     next_stop.put(i, j)
+        visited = [False] * (k + 1)
         route = []
         curr = 0
-        for _ in range(k):
+        visited[0] = True
+        while True:
             nxt = next_stop.get(curr)
-            if nxt is None:
-                return None
+            if nxt is None or visited[nxt]:
+                break
+            visited[nxt] = True
+            route.append(group_stops[nxt - 1])
             curr = nxt
-            route.append(group_stops[curr - 1])
-        return route
+        if len(route) == k:
+            return route, []
+        cycles = []
+        for start_node in range(1, k + 1):
+            if visited[start_node]:
+                continue
+            cycle = []
+            c = start_node
+            while c is not None and not visited[c]:
+                visited[c] = True
+                cycle.append(c)
+                c = next_stop.get(c)
+            if len(cycle) >= 2:
+                cycles.append(cycle)
+        return None, cycles
+    
     def branch_and_bound(cur_A_eq, cur_B_eq):
         f_val, x = two_phase(C, A_le, B_le, cur_A_eq, cur_B_eq)
-        if f_val is None or f_val >= best[0] - 1e-7:
+        if f_val is None or f_val >= best[0] - EPS:
             return
         b_col = -1
         max_frac = 0.0
-        for j in range(num_x):
+        for j in range(n):
             frac = abs(x[j] - round(x[j]))
-            if frac > 1e-5 and frac > max_frac:
+            if frac > EPS and frac > max_frac:
                 max_frac = frac
                 b_col = j
         if b_col == -1:
-            route = get_route(x)
+            route, cycles = extract_path_and_cycles(x)
             if route is not None:
                 best[0] = f_val
                 best[1] = route
+                return
+            if not cycles:
+                return
+            for cycle in cycles:
+                cut = [0.0] * n
+                for u in cycle:
+                    for v in cycle:
+                        if u != v:
+                            col = x_idx.get((u, v))
+                            if col is not None:
+                                cut[col] = 1.0
+                A_le.append(cut)
+                B_le.append(float(len(cycle) - 1))
+            branch_and_bound(cur_A_eq, cur_B_eq)
             return
         fix = [0.0] * n
         fix[b_col] = 1.0

@@ -45,7 +45,7 @@ class EdgeWeightedGraph:
     def __init__(self, V):
         self._V = V
         self._E = 0
-        self._adj = [Bag() for _ in range(V)]
+        self._adj = [Bag() for i in range(V)]
     def V(self):
         return self._V
     def E(self):
@@ -60,8 +60,8 @@ class EdgeWeightedGraph:
         return self._adj[v]
     def edges(self):
         b = Bag()
-        for v in range(self.V):
-            for e in self.adj[v]:
+        for v in range(self._V):
+            for e in self._adj[v]:
                 if e.other(v) > v:
                     b.add(e)
         return b
