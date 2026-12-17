@@ -151,12 +151,14 @@ def lp_check_group(start_stop, group_stops, get_distance, speed_mps, mst_time):
     A_eq, B_eq = [], []
     A_le, B_le = [], []
     row = [0.0] * n
+    # x01+x02+x03...+x0k = 1 (first constraint)
     for j in range(1, k + 1):
         col = x_idx.get((0, j))
         if col is not None:
             row[col] = 1.0
     A_eq.append(row)
     B_eq.append(1.0)
+    # x0j+x1j+x2j...+xkj = 1 (second constraint)
     for j in range(1, k + 1):
         row = [0.0] * n
         for i in range(k + 1):
@@ -165,6 +167,7 @@ def lp_check_group(start_stop, group_stops, get_distance, speed_mps, mst_time):
                 row[col] = 1.0
         A_eq.append(row)
         B_eq.append(1.0)
+    # xi0+xi1+xi2...+xik <= 1 (third constraint)
     for i in range(1, k + 1):
         row = [0.0] * n
         for j in range(1, k + 1):
@@ -229,6 +232,7 @@ def lp_check_group(start_stop, group_stops, get_distance, speed_mps, mst_time):
                 return
             for cycle in cycles:
                 cut = [0.0] * n
+                # for ex cycle(2,3,2) we add extra constraint of : x23 + x32 <= 1 (l-1) (fourth constraint)
                 for u in cycle:
                     for v in cycle:
                         if u != v:
