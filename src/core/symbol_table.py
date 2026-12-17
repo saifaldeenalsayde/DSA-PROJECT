@@ -34,8 +34,6 @@ class BinarySearchST:
         return self.get(key) is not None
  
     def put(self, key, val):
-        if key is None:
-            raise ValueError("key cannot be None")
         if val is None:
             self.delete(key)
             return

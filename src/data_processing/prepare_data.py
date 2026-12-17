@@ -144,7 +144,7 @@ def export_processed_data(
     existing_roads = []
     seen_edges = set()
     for u in graph_keys:
-        for v, distance, street_name, _geometry, _sid in graph[u]:
+        for v, distance, street_name, geometry, sid in graph[u]:
             if u not in nodes or v not in nodes or u == v:
                 continue
             if (u, v) in seen_edges:

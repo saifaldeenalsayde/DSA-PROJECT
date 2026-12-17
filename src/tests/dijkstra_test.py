@@ -2,8 +2,10 @@ import json
 import math
 import sys
 from pathlib import Path
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
+
 from src.graph import apply_existing_roads_directions, load_geojson_graph, load_landmarks, plot_dijkstra_route
 from src.navigation.directed_graph import DirectedGraph
 from src.navigation.Dijkstra import route_delivery_stops
@@ -20,14 +22,9 @@ def haversine_m(lat1, lon1, lat2, lon2):
 def get_node_coords(node_id, locations_path="data/processed/locations.json"):
     with open(locations_path, "r", encoding="utf-8") as f:
         data = json.load(f)
-    if isinstance(data, dict):
-        info = data.get(str(node_id), data.get(node_id))
-        if isinstance(info, dict):
-            return info.get("lat"), info.get("lon")
-    elif isinstance(data, list):
-        for item in data:
-            if item.get("id") == node_id or item.get("node_id") == node_id:
-                return item.get("lat"), item.get("lon")
+    for item in data:
+        if item["id"] == node_id:
+            return item["lat"], item["lon"]
     return None, None
 
 g = DirectedGraph()
@@ -57,10 +54,12 @@ route_stops = [
         "target": None,
     },
 ]
+
 res = route_delivery_stops(g, start_stop, route_stops)
 include_target_dist = True
 total_with_target = 0.0
-for idx, leg in enumerate(res["legs"]):
+for idx in range(len(res["legs"])):
+    leg = res["legs"][idx]
     stop = route_stops[idx]
     target = stop.get("target")
     road_cost = leg["cost"]
@@ -82,6 +81,7 @@ for idx, leg in enumerate(res["legs"]):
     print(f"Road cost: {road_cost:.2f}")
     print(f"Target dist: {target_dist:.2f}")
     print(f"Added to total? {'Yes' if include_target_dist else 'No'} -> Leg total: {leg_total:.2f}")
+
 print("\nFull path:", res["full_path"])
 print(f"Total road cost: {res['total_cost']:.2f}")
 print(f"Total with target: {total_with_target:.2f}")
