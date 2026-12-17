@@ -307,6 +307,15 @@ def toggle_theme():
     st.rerun()
 
 
+def theme_button(key):
+    """Icon-only theme toggle: shows the mode you will switch TO (sun in dark mode, moon in light mode)."""
+    dark_now = st.session_state.dark_mode
+    icon_label = ":material/light_mode:" if dark_now else ":material/dark_mode:"
+    tip = "Switch to light mode" if dark_now else "Switch to night mode"
+    if st.button(icon_label, key=key, help=tip, use_container_width=True):
+        toggle_theme()
+
+
 def get_next_pending_batch(batch_size=5):
     batch, _ = load_next_pending_batch_from_file(ORDERS_PATH, OrderManager(), batch_size)
     return batch
@@ -997,6 +1006,10 @@ input_bd   = "#2d3748" if dark else "#cbd5e1"
 mark_bg    = "#1e293b" if dark else "#111827"
 mark_fg    = "#f8fafc" if dark else "#ffffff"
 pill_bg    = "#161d2b" if dark else "#f8fafc"
+theme_icon = "#fbbf24" if dark else "#111827"   # amber sun on dark, near-black moon on light
+toast_bg   = "#1e2533" if dark else "#ffffff"
+toast_bd   = "#334155" if dark else "#cbd5e1"
+toast_fg   = "#f8fafc" if dark else "#111827"
 
 st.markdown(f"""
 <style>
@@ -1044,13 +1057,27 @@ st.markdown(f"""
 
   div[data-testid="stToast"],
   div[data-testid="stToastContainer"] div[data-testid="stToast"] {{
-    background-color: #ffffff !important;
-    border: 1px solid #cbd5e1 !important;
+    background-color: {toast_bg} !important;
+    border: 1px solid {toast_bd} !important;
     border-radius: 12px !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
   }}
-  div[data-testid="stToast"] * {{
+  div[data-testid="stToast"] *,
+  div[data-testid="stToast"] p {{
+    color: {toast_fg} !important;
+    -webkit-text-fill-color: {toast_fg} !important;
+    font-weight: 600 !important;
+  }}
+  div[data-testid="stToast"] svg {{ fill: {toast_fg} !important; }}
+
+  /* Hover tooltips (help=) keep a white box in both modes, so force dark text */
+  div[data-testid="stTooltipContent"],
+  div[data-testid="stTooltipContent"] *,
+  div[data-testid="stTooltipContent"] p,
+  div[data-baseweb="tooltip"] *,
+  div[data-baseweb="popover"] [data-testid="stTooltipContent"] * {{
     color: #111827 !important;
+    -webkit-text-fill-color: #111827 !important;
     font-weight: 600 !important;
   }}
 
@@ -1105,6 +1132,40 @@ st.markdown(f"""
   div.stButton > button[kind="primary"] {{ background: {pri_bg} !important; color: #ffffff !important; border-color: transparent !important; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22); }}
   div.stButton > button[kind="primary"]:hover {{ background: {pri_hov} !important; }}
   div.stButton > button:disabled {{ opacity: 0.45; box-shadow: none; }}
+
+  /* Icon-only theme toggle. With help= the button is nested inside the tooltip wrapper,
+     so use descendant selectors (no ">") and style every state explicitly. */
+  [class*="st-key-theme_btn"] button,
+  [class*="st-key-theme_btn"] button:hover,
+  [class*="st-key-theme_btn"] button:focus,
+  [class*="st-key-theme_btn"] button:focus-visible,
+  [class*="st-key-theme_btn"] button:active {{
+    background: {btn_bg} !important;
+    background-color: {btn_bg} !important;
+    border: 1px solid {border_c} !important;
+    border-radius: 999px !important;
+    min-height: 38px !important;
+    min-width: 38px !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    outline: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }}
+  [class*="st-key-theme_btn"] button:hover,
+  [class*="st-key-theme_btn"] button:active {{ background: {btn_hov} !important; background-color: {btn_hov} !important; }}
+  [class*="st-key-theme_btn"] button *,
+  [class*="st-key-theme_btn"] button p,
+  [class*="st-key-theme_btn"] button span,
+  [class*="st-key-theme_btn"] [data-testid="stIconMaterial"] {{
+    color: {theme_icon} !important;
+    -webkit-text-fill-color: {theme_icon} !important;
+    font-size: 1.3rem !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+    opacity: 1 !important;
+  }}
 
   div.stFormSubmitButton > button {{ border-radius: 999px !important; min-height: 38px !important; background: {pri_bg} !important; border: none !important; }}
   div.stFormSubmitButton > button p {{ color: #ffffff !important; font-weight: 700; }}
@@ -1316,8 +1377,7 @@ if is_live:
         add_order_trigger(customer_homes, label="+ Add")
 
     with c_theme:
-        if st.button("Light" if dark else "Night", use_container_width=True):
-            toggle_theme()
+        theme_button("theme_btn_live")
 
     if stage != "delivering":
         all_names = [item["name"] for item in navigable_landmarks]
@@ -1419,8 +1479,7 @@ else:
             st.session_state.view = "live"
             st.rerun()
     with h4:
-        if st.button("Light" if dark else "Night", use_container_width=True):
-            toggle_theme()
+        theme_button("theme_btn_orders")
 
     counts = {s: sum((o.get("status") or "pending") == s for o in orders_list)
               for s in ("pending", "in progress", "delivered")}

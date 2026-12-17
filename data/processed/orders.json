@@ -3,7 +3,7 @@
     "order_id": 101,
     "name": "Customer Home #45 - East Corridor North Villa 3",
     "priority": 1,
-    "status": "pending"
+    "status": "delivered"
   },
   {
     "order_id": 102,
@@ -39,7 +39,7 @@
     "order_id": 107,
     "name": "Customer Home #35 - Building 27B",
     "priority": 1,
-    "status": "pending"
+    "status": "delivered"
   },
   {
     "order_id": 108,
