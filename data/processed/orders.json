@@ -45,19 +45,19 @@
     "order_id": 108,
     "name": "Customer Home #37 - Mid West Apt 8",
     "priority": 2,
-    "status": "pending"
+    "status": "delivered"
   },
   {
     "order_id": 109,
     "name": "Customer Home #32 - West Lane Villa 19",
     "priority": 3,
-    "status": "pending"
+    "status": "delivered"
   },
   {
     "order_id": 110,
     "name": "Customer Home #21 - North Villa 7",
     "priority": 1,
-    "status": "pending"
+    "status": "delivered"
   },
   {
     "order_id": 111,

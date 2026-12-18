@@ -320,12 +320,40 @@ def toggle_theme():
     st.rerun()
 
 
-def theme_button(key):
+def theme_button(key, full_width=True):
     dark_now = st.session_state.dark_mode
     icon_label = ":material/light_mode:" if dark_now else ":material/dark_mode:"
     tip = "Switch to light mode" if dark_now else "Switch to night mode"
-    if st.button(icon_label, key=key, help=tip, use_container_width=True):
+    if st.button(icon_label, key=key, help=tip, use_container_width=full_width):
         toggle_theme()
+
+
+def render_mode_switcher():
+    cur_mode = st.session_state.app_mode
+    with st.container(key="mode_switch"):
+        m1, m2 = st.columns([1, 1], gap="small")
+        with m1:
+            if st.button(
+                "Delivery",
+                type="primary" if cur_mode == "delivery" else "secondary",
+                use_container_width=False,
+                key="mode_btn_delivery",
+            ):
+                if cur_mode != "delivery":
+                    st.session_state.app_mode = "delivery"
+                    st.query_params["mode"] = "delivery"
+                    st.rerun()
+        with m2:
+            if st.button(
+                "Navigate",
+                type="primary" if cur_mode == "navigate" else "secondary",
+                use_container_width=False,
+                key="mode_btn_navigate",
+            ):
+                if cur_mode != "navigate":
+                    st.session_state.app_mode = "navigate"
+                    st.query_params["mode"] = "navigate"
+                    st.rerun()
 
 
 def get_next_pending_batch(batch_size=5):
@@ -456,6 +484,7 @@ def plan_landmark_navigation(road_graph, nodes, raw_graph, from_item, to_item):
             "node": start_node,
             "is_hub": (from_item["name"] == HUB_NAME),
         },
+        "destination_name": to_item["name"],
     }
     legs_payload = build_full_trip_legs(nodes, raw_graph, route, plan, start_coords)
     return plan, route, legs_payload
@@ -757,7 +786,11 @@ function setFollow(on) { follow = on; $('btnFollow').classList.toggle('active', 
 $('btnOverview').onclick = () => { setFollow(false); map.fitBounds(overviewBounds, fitPadding()); };
 if (stage === 'idle') {
   panel.style.display = 'flex';
-  panel.innerHTML = `<div class="panel-head"><div class="title">${pending ? 'Ready for deliveries' : 'Queue is empty'}</div><div class="muted">${pending} pending order(s) &bull; Hub: Gad Restaurant</div></div>`;
+  if (navMode === 'landmark') {
+    panel.innerHTML = `<div class="panel-head"><div class="title">City Navigator</div><div class="muted">Select a start and destination above to navigate</div></div>`;
+  } else {
+    panel.innerHTML = `<div class="panel-head"><div class="title">${pending ? 'Ready for deliveries' : 'Queue is empty'}</div><div class="muted">${pending} pending order(s) &bull; Hub: Gad Restaurant</div></div>`;
+  }
 }
 if (stage === 'batch_ready' && batch.length > 0) {
   panel.style.display = 'flex';
@@ -975,112 +1008,260 @@ def add_order_dialog(customer_homes):
         new_order = manager.big_orders_dict[next_id]
         write_orders_file(orders + [new_order], wrapped)
         index_put_order(new_order)
-        if st.session_state.view == "live":
-            st.toast(f"Order #{next_id} added to queue.")
-            st.rerun()
-        else:
-            st.session_state.pending_toast = f"Order #{next_id} added to queue."
-            st.rerun(scope="app")
+        st.session_state.pending_toast = f"Order #{next_id} added to queue."
+        st.rerun(scope="app")
 
 
 @st.fragment
-def add_order_trigger(customer_homes, label="+ Add"):
-    if st.button(label, use_container_width=True):
+def add_order_trigger(customer_homes, label="+ Add", key=None, full_width=True):
+    if st.button(label, key=key, use_container_width=full_width):
         add_order_dialog(customer_homes)
+
+
+def _on_delivery_vehicle_change():
+    v = st.session_state.delivery_vehicle_picker
+    st.session_state.delivery_vehicle = v
+    st.query_params["dveh"] = v
+    limit = VEHICLE_LIMITS[v]
+    if st.session_state.get("delivery_batch_size", 5) > limit:
+        st.session_state.delivery_batch_size = limit
+        st.query_params["bsize"] = str(limit)
+    if "dynamic_batch_size" in st.session_state and st.session_state.dynamic_batch_size > limit:
+        st.session_state.dynamic_batch_size = limit
+
+
+def _on_batch_size_change():
+    sz = st.session_state.dynamic_batch_size
+    st.session_state.delivery_batch_size = sz
+    st.query_params["bsize"] = str(sz)
+
+
+def _on_nav_vehicle_change():
+    v = st.session_state.nav_vehicle_picker
+    st.session_state.nav_vehicle = v
+    st.query_params["nveh"] = v
+
+
+def _on_nav_from_change():
+    st.session_state.nav_from = st.session_state.landmark_from_val
+
+
+def _on_nav_to_change():
+    st.session_state.nav_to = st.session_state.landmark_to_val
 
 
 @st.fragment
 def dispatch_controls(nodes, raw_graph, road_graph, get_dist, hub_coords, pending_count):
     stage = st.session_state.stage
-    nav_mode = st.session_state.nav_mode
-
-    if stage == "idle":
-        if pending_count == 0:
-            st.button("No Pending Orders", type="primary", use_container_width=True, disabled=True)
-        else:
-            if "vehicle_picker" not in st.session_state:
-                st.session_state.vehicle_picker = st.session_state.vehicle
-
-            b_veh, b_sz, b_rec = st.columns([1.2, 0.72, 1.58], gap="small")
-            with b_veh:
-                vehicle = st.selectbox(
-                    "Vehicle",
-                    options=["car", "motorcycle"],
-                    format_func=lambda v: f"{VEHICLE_LABELS[v]} (max {VEHICLE_LIMITS[v]})",
-                    label_visibility="collapsed",
-                    key="vehicle_picker",
+    with st.container(key="dispatch_wrap"):
+        if stage == "idle":
+            if pending_count == 0:
+                st.button(
+                    "No Pending Orders",
+                    type="primary",
+                    key="btn_no_pending",
+                    use_container_width=True,
+                    disabled=True,
                 )
-                st.session_state.vehicle = vehicle
+            else:
+                if "delivery_vehicle_picker" not in st.session_state:
+                    st.session_state.delivery_vehicle_picker = st.session_state.delivery_vehicle
 
-            max_batch = min(VEHICLE_LIMITS[vehicle], pending_count)
-            if "dynamic_batch_size" not in st.session_state:
-                st.session_state.dynamic_batch_size = min(5, max_batch)
-            elif st.session_state.dynamic_batch_size > max_batch:
-                st.session_state.dynamic_batch_size = max_batch
-            elif st.session_state.dynamic_batch_size < 1:
-                st.session_state.dynamic_batch_size = 1
-
-            with b_sz:
-                batch_size = st.selectbox(
-                    "Batch Size",
-                    options=list(range(1, max_batch + 1)),
-                    format_func=lambda x: f"{x}x",
-                    label_visibility="collapsed",
-                    key="dynamic_batch_size",
-                )
-            with b_rec:
-                label_txt = f"Receive {batch_size} Order" + ("s" if batch_size > 1 else "")
-                if st.button(label_txt, type="primary", use_container_width=True):
-                    batch = get_next_pending_batch(batch_size)
-                    if batch:
-                        st.session_state.batch = batch
-                        st.session_state.stage = "batch_ready"
-                        st.session_state.nav_mode = "delivery"
-                        st.rerun(scope="app")
-    elif stage == "batch_ready":
-        b_go, b_rel = st.columns([1.85, 1], gap="small")
-        with b_go:
-            if st.button("Start Delivery", type="primary", use_container_width=True):
-                with st.spinner("Optimizing (MST + LP + Dijkstra)..."):
-                    plan = plan_delivery_order(
-                        st.session_state.batch, get_dist,
-                        landmarks_path=str(LANDMARKS_PATH),
-                        speed_mps=SPEED_MPS, return_to_start=True,
+                b_veh, b_sz, b_rec = st.columns([1.35, 0.72, 1.25], gap="small", vertical_alignment="center")
+                with b_veh:
+                    vehicle = st.selectbox(
+                        "Delivery Vehicle",
+                        options=["car", "motorcycle"],
+                        format_func=lambda v: f"{VEHICLE_LABELS[v]} (max {VEHICLE_LIMITS[v]})",
+                        label_visibility="collapsed",
+                        key="delivery_vehicle_picker",
+                        on_change=_on_delivery_vehicle_change,
                     )
-                    route = route_delivery_stops(road_graph, plan["start_stop"], plan["route_stops"])
-                    legs_payload = build_full_trip_legs(nodes, raw_graph, route, plan, hub_coords)
-                start_delivery_batch([o["order_id"] for o in st.session_state.batch])
-                st.session_state.plan = plan
-                st.session_state.route = route
-                st.session_state.legs_payload = legs_payload
-                st.session_state.nav_mode = "delivery"
-                st.session_state.stage = "delivering"
-                st.rerun(scope="app")
-        with b_rel:
-            if st.button("Release", use_container_width=True):
-                st.session_state.batch = []
-                st.session_state.stage = "idle"
-                st.rerun(scope="app")
-    elif stage == "delivering":
-        if nav_mode == "landmark":
-            if st.button("End Landmark Nav", type="primary", use_container_width=True):
-                st.session_state.plan = None
-                st.session_state.route = None
-                st.session_state.legs_payload = None
-                st.session_state.nav_mode = "delivery"
-                st.session_state.stage = "batch_ready" if st.session_state.batch else "idle"
-                st.rerun(scope="app")
-        else:
-            if st.button("Complete Trip & Next Batch", type="primary", use_container_width=True):
+                    st.session_state.delivery_vehicle = vehicle
+
+                max_batch = min(VEHICLE_LIMITS[vehicle], pending_count)
+                saved_bs = min(max(1, int(st.session_state.delivery_batch_size)), max_batch)
+                st.session_state.delivery_batch_size = saved_bs
+                if (
+                    "dynamic_batch_size" not in st.session_state
+                    or st.session_state.dynamic_batch_size > max_batch
+                    or st.session_state.dynamic_batch_size < 1
+                ):
+                    st.session_state.dynamic_batch_size = saved_bs
+
+                with b_sz:
+                    batch_size = st.selectbox(
+                        "Batch Size",
+                        options=list(range(1, max_batch + 1)),
+                        format_func=lambda x: f"{x}x",
+                        label_visibility="collapsed",
+                        key="dynamic_batch_size",
+                        on_change=_on_batch_size_change,
+                    )
+                with b_rec:
+                    label_txt = f"Receive {batch_size} Order" + ("s" if batch_size > 1 else "")
+                    if st.button(label_txt, type="primary", key="btn_receive_batch", use_container_width=True):
+                        batch = get_next_pending_batch(batch_size)
+                        if batch:
+                            st.session_state.batch = batch
+                            st.session_state.stage = "batch_ready"
+                            st.rerun(scope="app")
+        elif stage == "batch_ready":
+            b_go, b_rel = st.columns([1.4, 1], gap="small", vertical_alignment="center")
+            with b_go:
+                if st.button("Start Delivery", type="primary", key="btn_start_delivery", use_container_width=True):
+                    with st.spinner("Optimizing (MST + LP + Dijkstra)..."):
+                        plan = plan_delivery_order(
+                            st.session_state.batch, get_dist,
+                            landmarks_path=str(LANDMARKS_PATH),
+                            speed_mps=SPEED_MPS, return_to_start=True,
+                        )
+                        route = route_delivery_stops(road_graph, plan["start_stop"], plan["route_stops"])
+                        legs_payload = build_full_trip_legs(nodes, raw_graph, route, plan, hub_coords)
+                    start_delivery_batch([o["order_id"] for o in st.session_state.batch])
+                    st.session_state.plan = plan
+                    st.session_state.route = route
+                    st.session_state.legs_payload = legs_payload
+                    st.session_state.stage = "delivering"
+                    st.rerun(scope="app")
+            with b_rel:
+                if st.button("Release", key="btn_release_batch", use_container_width=True):
+                    st.session_state.batch = []
+                    st.session_state.stage = "idle"
+                    st.rerun(scope="app")
+        elif stage == "delivering":
+            if st.button(
+                "Complete Trip & Next Batch",
+                type="primary",
+                key="btn_complete_trip",
+                use_container_width=True,
+            ):
                 complete_delivery_batch([o["order_id"] for o in st.session_state.batch])
                 st.session_state.batch = []
                 st.session_state.plan = None
                 st.session_state.route = None
                 st.session_state.legs_payload = None
-                st.session_state.nav_mode = "delivery"
                 st.session_state.stage = "idle"
                 st.session_state.pending_toast = "Batch marked as Delivered."
                 st.rerun(scope="app")
+
+
+@st.fragment
+def landmark_controls(nodes, raw_graph, road_graph, navigable_landmarks, landmarks_hash):
+    with st.container(key="landmark_wrap"):
+        if st.session_state.nav_active and st.session_state.nav_plan:
+            plan = st.session_state.nav_plan
+            origin_name = html.escape(plan.get("origin", {}).get("name", "Start"))
+            dest_name = html.escape(plan.get("destination_name", "Destination"))
+            veh_name = html.escape(VEHICLE_LABELS.get(st.session_state.nav_vehicle, "Car"))
+
+            with st.container(key="nav_active_bar"):
+                c_info, c_end = st.columns([3.0, 1.0], gap="small", vertical_alignment="center")
+                with c_info:
+                    st.markdown(
+                        f'<div class="nav-route-pill">'
+                        f'  <span class="nav-route-txt"><b>{origin_name}</b> &rarr; <b>{dest_name}</b></span>'
+                        f'  <span class="nav-veh-tag">{veh_name}</span>'
+                        f'</div>',
+                        unsafe_allow_html=True,
+                    )
+                with c_end:
+                    if st.button("End Navigation", type="primary", use_container_width=True, key="btn_end_landmark"):
+                        st.session_state.nav_active = False
+                        st.session_state.nav_plan = None
+                        st.session_state.nav_route = None
+                        st.session_state.nav_legs_payload = None
+                        st.rerun(scope="app")
+        else:
+            all_names = [item["name"] for item in navigable_landmarks]
+            if "nav_vehicle_picker" not in st.session_state:
+                st.session_state.nav_vehicle_picker = st.session_state.nav_vehicle
+
+            with st.container(key="landmark_bar"):
+                v_col, n1, n2, n3 = st.columns([0.95, 1.75, 1.75, 0.9], gap="small", vertical_alignment="center")
+                with v_col:
+                    nav_veh = st.selectbox(
+                        "Navigation Vehicle",
+                        options=["car", "motorcycle"],
+                        format_func=lambda v: VEHICLE_LABELS[v],
+                        label_visibility="collapsed",
+                        key="nav_vehicle_picker",
+                        on_change=_on_nav_vehicle_change,
+                    )
+                    st.session_state.nav_vehicle = nav_veh
+
+                with n1:
+                    if all_names:
+                        default_from = (
+                            st.session_state.nav_from
+                            if st.session_state.nav_from in all_names
+                            else (HUB_NAME if HUB_NAME in all_names else all_names[0])
+                        )
+                        st.session_state.nav_from = default_from
+                        if "landmark_from_val" not in st.session_state or st.session_state.landmark_from_val not in all_names:
+                            st.session_state.landmark_from_val = default_from
+                        from_name = st.selectbox(
+                            "From Landmark",
+                            all_names,
+                            format_func=lambda nm: f"From: {nm} ({landmarks_hash.get(nm)['type']})",
+                            label_visibility="collapsed",
+                            key="landmark_from_val",
+                            on_change=_on_nav_from_change,
+                        )
+                    else:
+                        from_name = None
+                        st.selectbox(
+                            "From Landmark",
+                            ["No landmarks available"],
+                            disabled=True,
+                            label_visibility="collapsed",
+                            key="landmark_from_empty",
+                        )
+
+                with n2:
+                    to_options = [nm for nm in all_names if nm != from_name] if from_name else []
+                    if to_options:
+                        default_to = st.session_state.nav_to if st.session_state.nav_to in to_options else to_options[0]
+                        st.session_state.nav_to = default_to
+                        if "landmark_to_val" not in st.session_state or st.session_state.landmark_to_val not in to_options:
+                            st.session_state.landmark_to_val = default_to
+                        to_name = st.selectbox(
+                            "To Landmark",
+                            to_options,
+                            format_func=lambda nm: f"To: {nm} ({landmarks_hash.get(nm)['type']})",
+                            label_visibility="collapsed",
+                            key="landmark_to_val",
+                            on_change=_on_nav_to_change,
+                        )
+                    else:
+                        to_name = None
+                        st.selectbox(
+                            "To Landmark",
+                            ["No destination available"],
+                            disabled=True,
+                            label_visibility="collapsed",
+                            key="landmark_to_empty",
+                        )
+
+                with n3:
+                    if st.button(
+                        "Navigate",
+                        type="primary",
+                        use_container_width=True,
+                        disabled=(not from_name or not to_name),
+                        key="btn_go_landmark",
+                    ):
+                        plan, route, legs_payload = plan_landmark_navigation(
+                            road_graph, nodes, raw_graph, landmarks_hash.get(from_name), landmarks_hash.get(to_name)
+                        )
+                        if not route.get("reachable", True) or not legs_payload:
+                            st.toast("No reachable route between selected landmarks.")
+                        else:
+                            st.session_state.nav_plan = plan
+                            st.session_state.nav_route = route
+                            st.session_state.nav_legs_payload = legs_payload
+                            st.session_state.nav_active = True
+                            st.rerun(scope="app")
 
 
 landmarks_sig = hashlib.md5(LANDMARKS_PATH.read_bytes()).hexdigest()
@@ -1093,10 +1274,32 @@ if "session_initialized" not in st.session_state:
     reset_stale_in_progress_orders()
     st.session_state.session_initialized = True
 
+qp_mode = st.query_params.get("mode", "delivery")
+qp_dveh = st.query_params.get("dveh", "car")
+qp_nveh = st.query_params.get("nveh", "car")
+qp_bsize_raw = st.query_params.get("bsize", "5")
+try:
+    qp_bsize = max(1, min(16, int(qp_bsize_raw)))
+except (TypeError, ValueError):
+    qp_bsize = 5
+
 for key, default in [
-    ("view", "live"), ("stage", "idle"), ("nav_mode", "delivery"),
-    ("vehicle", "car"),
-    ("batch", []), ("plan", None), ("route", None), ("legs_payload", None),
+    ("view", "live"),
+    ("app_mode", qp_mode if qp_mode in ("delivery", "navigate") else "delivery"),
+    ("stage", "idle"),
+    ("delivery_vehicle", qp_dveh if qp_dveh in ("car", "motorcycle") else "car"),
+    ("delivery_batch_size", qp_bsize),
+    ("nav_vehicle", qp_nveh if qp_nveh in ("car", "motorcycle") else "car"),
+    ("nav_from", HUB_NAME),
+    ("nav_to", None),
+    ("batch", []),
+    ("plan", None),
+    ("route", None),
+    ("legs_payload", None),
+    ("nav_active", False),
+    ("nav_plan", None),
+    ("nav_route", None),
+    ("nav_legs_payload", None),
     ("pending_toast", None),
     ("dark_mode", st.query_params.get("theme", "light") == "dark"),
 ]:
@@ -1109,8 +1312,7 @@ if st.session_state.pending_toast:
 
 orders_list, _ = get_orders_cached()
 order_st, order_hash = ensure_order_indexes()
-stage = st.session_state.stage
-nav_mode = st.session_state.nav_mode
+app_mode = st.session_state.app_mode
 is_live = (st.session_state.view == "live")
 dark = st.session_state.dark_mode
 pending_count = len([o for o in orders_list if (o.get("status") or "pending") == "pending"])
@@ -1154,34 +1356,433 @@ st.markdown(f"""
   .stApp {{ background: {bg_live if is_live else bg_orders} !important; color: {text_main} !important; }}
 
   [data-testid="stMainBlockContainer"], .block-container {{
-    padding: {"0.55rem 0 0 0" if is_live else "1.1rem 1.5rem 1.5rem 1.5rem"} !important;
+    padding: {"0.5rem 0 0 0" if is_live else "1.1rem 1.5rem 1.5rem 1.5rem"} !important;
     max-width: 100% !important; width: 100% !important; margin: 0 !important; overflow-x: hidden !important;
     {"height: 100dvh !important; max-height: 100dvh !important; overflow-y: hidden !important; display: flex !important; flex-direction: column !important;" if is_live else "height: auto !important;"}
   }}
   .block-container > div[data-testid="stVerticalBlock"] {{
-    {"flex: 1 1 auto !important; height: 100% !important; width: 100% !important; min-height: 0 !important; display: flex !important; flex-direction: column !important; gap: 0.5rem !important;" if is_live else "gap: 0.85rem !important;"}
+    {"flex: 1 1 auto !important; height: 100% !important; width: 100% !important; min-height: 0 !important; display: flex !important; flex-direction: column !important; gap: 0.48rem !important;" if is_live else "gap: 0.85rem !important;"}
   }}
 
-  {"[data-testid='stHorizontalBlock'] { flex: 0 0 auto !important; width: 100% !important; padding: 0 1rem; gap: 0.55rem !important; align-items: center !important; } [data-testid='stColumn'] [data-testid='stHorizontalBlock'] { padding: 0; gap: 0.45rem !important; }" if is_live else ""}
   {"div[data-testid='stElementContainer']:has(iframe) { flex: 1 1 0 !important; width: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; display: flex !important; flex-direction: column !important; }" if is_live else ""}
   {"div[data-testid='stElementContainer']:has(iframe) > iframe { flex: 1 1 auto !important; width: 100% !important; height: 100% !important; min-height: 0 !important; display: block !important; border: none !important; }" if is_live else ""}
 
-  .st-key-landmark_bar [data-testid="stHorizontalBlock"] {{
-    flex-wrap: nowrap !important;
+  /* =========================================================
+     LIVE MAP NAVBAR ONLY (SCOPED TO .st-key-live_header)
+     Brand on left, controls & prominent buttons aligned right
+     ========================================================= */
+  .st-key-live_header [data-testid="stHorizontalBlock"] {{
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    padding: 0 1rem !important;
     gap: 0.5rem !important;
     align-items: center !important;
+    flex-wrap: nowrap !important;
   }}
-  .st-key-landmark_bar [data-testid="stColumn"] {{
+  .st-key-live_header [data-testid="stColumn"] [data-testid="stHorizontalBlock"] {{
+    padding: 0 !important;
+    gap: 0.42rem !important;
+  }}
+
+  /* Brand stays left; margin-right: auto pushes controls & buttons to the right */
+  .st-key-live_header [data-testid="stColumn"]:has(.brand-lockup) {{
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: fit-content !important;
+    margin-right: auto !important;
+  }}
+
+  .st-key-live_header [data-testid="stColumn"]:has(.st-key-mode_switch) {{
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: fit-content !important;
+  }}
+
+  /* Prominent Orders & + Add buttons: substantial width, fill extra space cleanly */
+  .st-key-live_header [data-testid="stColumn"]:has(.st-key-btn_orders_live) {{
+    flex: 0 1 114px !important;
+    min-width: 98px !important;
+    width: auto !important;
+  }}
+  .st-key-live_header [data-testid="stColumn"]:has(.st-key-btn_add_live) {{
+    flex: 0 1 108px !important;
+    min-width: 92px !important;
+    width: auto !important;
+  }}
+
+  /* Live Theme button: strictly 38px circle, NEVER stretches */
+  .st-key-live_header [data-testid="stColumn"]:has(.st-key-theme_btn_live) {{
+    flex: 0 0 38px !important;
+    width: 38px !important;
+    min-width: 38px !important;
+    max-width: 38px !important;
+  }}
+  .st-key-live_header .st-key-theme_btn_live div.stButton {{
+    width: 38px !important;
+  }}
+  .st-key-live_header .st-key-theme_btn_live button {{
+    min-height: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    width: 38px !important;
+    max-width: 38px !important;
+    padding: 0 !important;
+  }}
+
+  /* Live navbar buttons fill their column cleanly with no clipped text */
+  .st-key-live_header div.stButton {{
+    width: 100% !important;
+  }}
+  .st-key-live_header div.stButton > button {{
+    width: 100% !important;
+    min-height: 38px !important;
+    padding: 0.36rem 0.92rem !important;
+    white-space: nowrap !important;
+  }}
+  .st-key-live_header div.stButton > button p {{
+    font-size: 0.82rem !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }}
+  .st-key-live_header .st-key-btn_orders_live button,
+  .st-key-live_header .st-key-btn_add_live button {{
+    border-width: 1.5px !important;
+  }}
+  .st-key-live_header .st-key-btn_orders_live button p,
+  .st-key-live_header .st-key-btn_add_live button p {{
+    font-size: 0.85rem !important;
+    font-weight: 700 !important;
+  }}
+
+  /* Right-aligned Dispatch controls container */
+  .st-key-live_header [data-testid="stColumn"]:has(.st-key-dispatch_wrap) {{
+    flex: 0 1 auto !important;
+    width: auto !important;
     min-width: 0 !important;
   }}
-
-  @media (max-width: 640px) {{
-    .block-container {{ padding: {"0.6rem 0 0 0" if is_live else "0.95rem 0.9rem 1.2rem 0.9rem"} !important; }}
-    {"[data-testid='stHorizontalBlock'] { flex-direction: row !important; flex-wrap: wrap !important; row-gap: 0.6rem !important; column-gap: 0.42rem !important; padding: 0 0.65rem 0.15rem 0.65rem !important; } [data-testid='stColumn'] { min-width: 0 !important; flex: 1 1 0 !important; width: auto !important; } [data-testid='stColumn']:first-child { flex-basis: 100% !important; margin-bottom: 0.1rem !important; } [data-testid='stColumn']:nth-child(2) { flex-basis: 100% !important; } [data-testid='stColumn'] [data-testid='stColumn']:first-child { flex: 1.15 1 0 !important; margin-bottom: 0 !important; } [data-testid='stColumn'] [data-testid='stColumn']:nth-child(2) { flex: 0.75 1 0 !important; margin-bottom: 0 !important; } [data-testid='stColumn'] [data-testid='stColumn']:nth-child(3) { flex: 1.5 1 0 !important; margin-bottom: 0 !important; }" if is_live else ""}
-    {".st-key-landmark_bar [data-testid='stHorizontalBlock'] { flex-wrap: wrap !important; row-gap: 0.4rem !important; column-gap: 0.4rem !important; padding: 0 0.65rem !important; } .st-key-landmark_bar [data-testid='stColumn']:first-child { flex: 1 1 100% !important; margin-bottom: 0 !important; } .st-key-landmark_bar [data-testid='stColumn']:nth-child(2) { flex: 1 1 0 !important; margin-bottom: 0 !important; } .st-key-landmark_bar [data-testid='stColumn']:last-child { flex: 0 0 86px !important; }" if is_live else ""}
-    {"div.stButton > button { padding: 0.3rem 0.45rem !important; min-height: 36px !important; } div.stButton > button p { font-size: 0.76rem !important; }" if is_live else ""}
+  .st-key-dispatch_wrap [data-testid="stHorizontalBlock"] {{
+    justify-content: flex-end !important;
+    flex-wrap: nowrap !important;
+  }}
+  .st-key-dispatch_wrap [data-testid="stColumn"]:has(.st-key-delivery_vehicle_picker) {{
+    flex: 0 0 182px !important;
+    width: 182px !important;
+    min-width: 168px !important;
+  }}
+  /* Batch size (1x..16x): wide enough + tight inner padding so digits NEVER turn into "..." */
+  .st-key-dispatch_wrap [data-testid="stColumn"]:has(.st-key-dynamic_batch_size) {{
+    flex: 0 0 80px !important;
+    width: 80px !important;
+    min-width: 80px !important;
+  }}
+  .st-key-dynamic_batch_size div[data-baseweb="select"] > div {{
+    padding-left: 5px !important;
+    padding-right: 4px !important;
+  }}
+  .st-key-dynamic_batch_size div[data-baseweb="select"] > div > div:first-child {{
+    padding-left: 4px !important;
+    padding-right: 0 !important;
+    overflow: visible !important;
+  }}
+  .st-key-dynamic_batch_size div[data-baseweb="select"] > div > div:last-child {{
+    padding-left: 0 !important;
+    padding-right: 2px !important;
+  }}
+  .st-key-dynamic_batch_size div[data-baseweb="select"] div[value],
+  .st-key-dynamic_batch_size div[data-baseweb="select"] span {{
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: nowrap !important;
+  }}
+  .st-key-dispatch_wrap [data-testid="stColumn"]:has(.st-key-btn_receive_batch),
+  .st-key-dispatch_wrap [data-testid="stColumn"]:has(.st-key-btn_start_delivery),
+  .st-key-dispatch_wrap [data-testid="stColumn"]:has(.st-key-btn_release_batch),
+  .st-key-dispatch_wrap [data-testid="stColumn"]:has(.st-key-btn_complete_trip),
+  .st-key-dispatch_wrap [data-testid="stColumn"]:has(.st-key-btn_no_pending) {{
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: fit-content !important;
   }}
 
+  /* Right-aligned Navigate controls container */
+  .st-key-live_header [data-testid="stColumn"]:has(.st-key-landmark_wrap) {{
+    flex: 0 1 680px !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }}
+  .st-key-landmark_bar [data-testid="stHorizontalBlock"],
+  .st-key-nav_active_bar [data-testid="stHorizontalBlock"] {{
+    justify-content: flex-end !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 0.42rem !important;
+  }}
+  .st-key-landmark_bar [data-testid="stColumn"]:has(.st-key-nav_vehicle_picker) {{
+    flex: 0 0 132px !important;
+    width: 132px !important;
+    min-width: 122px !important;
+  }}
+  .st-key-landmark_bar [data-testid="stColumn"]:has(.st-key-landmark_from_val),
+  .st-key-landmark_bar [data-testid="stColumn"]:has(.st-key-landmark_from_empty),
+  .st-key-landmark_bar [data-testid="stColumn"]:has(.st-key-landmark_to_val),
+  .st-key-landmark_bar [data-testid="stColumn"]:has(.st-key-landmark_to_empty),
+  .st-key-nav_active_bar [data-testid="stColumn"]:has(.nav-route-pill) {{
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+  }}
+  .st-key-landmark_bar [data-testid="stColumn"]:has(.st-key-btn_go_landmark),
+  .st-key-nav_active_bar [data-testid="stColumn"]:has(.st-key-btn_end_landmark) {{
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: fit-content !important;
+  }}
+
+  /* Segmented Mode Switcher stays compact */
+  .st-key-mode_switch {{
+    background: {btn_bg};
+    border: 1px solid {border_c};
+    border-radius: 999px;
+    padding: 3px;
+    width: fit-content !important;
+  }}
+  .st-key-mode_switch [data-testid="stHorizontalBlock"] {{
+    padding: 0 !important;
+    gap: 2px !important;
+    flex-wrap: nowrap !important;
+    width: auto !important;
+  }}
+  .st-key-mode_switch [data-testid="stColumn"] {{
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: fit-content !important;
+  }}
+  .st-key-live_header .st-key-mode_switch div.stButton {{
+    width: fit-content !important;
+  }}
+  .st-key-live_header .st-key-mode_switch div.stButton > button {{
+    width: auto !important;
+    min-height: 30px !important;
+    padding: 0.16rem 0.78rem !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }}
+  .st-key-live_header .st-key-mode_switch div.stButton > button:hover {{
+    transform: none !important;
+    background: {btn_hov} !important;
+  }}
+  .st-key-live_header .st-key-mode_switch div.stButton > button[kind="primary"] {{
+    background: {pri_bg} !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18) !important;
+  }}
+
+  /* Active Route Pill */
+  .nav-route-pill {{
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    min-height: 38px; padding: 0 12px; border-radius: 11px;
+    background: {pill_bg}; border: 1px solid {border_c};
+    font-size: 0.8rem; color: {text_sub}; width: 100%; overflow: hidden;
+  }}
+  .nav-route-txt {{
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }}
+  .nav-route-txt b {{ color: {text_main}; font-weight: 700; }}
+  .nav-veh-tag {{
+    flex: none; padding: 2px 8px; border-radius: 999px;
+    background: {btn_bg}; border: 1px solid {border_c};
+    color: {text_main}; font-size: 0.7rem; font-weight: 700;
+  }}
+
+  /* Medium widths (tablets / small laptops): wrapped buttons expand to fill free space */
+  @media (max-width: 1180px) {{
+    .st-key-live_header [data-testid="stHorizontalBlock"] {{
+      flex-wrap: wrap !important;
+      row-gap: 0.42rem !important;
+    }}
+    .st-key-live_header [data-testid="stColumn"]:has(.st-key-btn_orders_live),
+    .st-key-live_header [data-testid="stColumn"]:has(.st-key-btn_add_live) {{
+      flex: 1 1 110px !important;
+    }}
+  }}
+
+  /* =========================================================
+     COMPACT MOBILE NAVBAR (<= 640px, LIVE MAP ONLY)
+     Action buttons fill available space cleanly; theme stays 34px
+     ========================================================= */
+  @media (max-width: 640px) {{
+    .block-container {{ padding: {"0.45rem 0 0 0" if is_live else "0.95rem 0.9rem 1.2rem 0.9rem"} !important; }}
+
+    .st-key-live_header [data-testid="stHorizontalBlock"] {{
+      flex-direction: row !important;
+      flex-wrap: wrap !important;
+      row-gap: 0.38rem !important;
+      column-gap: 0.38rem !important;
+      padding: 0 0.55rem 0.12rem 0.55rem !important;
+    }}
+    /* Row 1: Brand (left) + Mode Switcher + 34px Theme Circle (right) */
+    .st-key-live_header [data-testid="stColumn"]:has(.brand-lockup) {{
+      order: 1 !important;
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      margin-right: auto !important;
+    }}
+    .st-key-live_header [data-testid="stColumn"]:has(.st-key-mode_switch) {{
+      order: 2 !important;
+      flex: 0 0 auto !important;
+      width: auto !important;
+    }}
+    .st-key-live_header [data-testid="stColumn"]:has(.st-key-theme_btn_live) {{
+      order: 3 !important;
+      flex: 0 0 34px !important;
+      width: 34px !important;
+      min-width: 34px !important;
+      max-width: 34px !important;
+    }}
+    .st-key-live_header .st-key-theme_btn_live div.stButton,
+    .st-key-live_header .st-key-theme_btn_live button {{
+      min-height: 34px !important;
+      height: 34px !important;
+      min-width: 34px !important;
+      width: 34px !important;
+      max-width: 34px !important;
+    }}
+
+    /* Row 2: Active Mode Controls (full row) */
+    .st-key-live_header [data-testid="stColumn"]:has(.st-key-dispatch_wrap),
+    .st-key-live_header [data-testid="stColumn"]:has(.st-key-landmark_wrap) {{
+      order: 4 !important;
+      flex: 1 1 100% !important;
+      width: 100% !important;
+    }}
+
+    /* Row 3 (Delivery): Orders & + Add fill the full available row evenly (50% / 50%) */
+    .st-key-live_header [data-testid="stColumn"]:has(.st-key-btn_orders_live) {{
+      order: 5 !important;
+      flex: 1 1 0 !important;
+      min-width: 0 !important;
+      width: auto !important;
+      margin-left: 0 !important;
+    }}
+    .st-key-live_header [data-testid="stColumn"]:has(.st-key-btn_add_live) {{
+      order: 6 !important;
+      flex: 1 1 0 !important;
+      min-width: 0 !important;
+      width: auto !important;
+    }}
+
+    /* Mobile Dispatch controls: fill the full row cleanly with zero wasted space */
+    .st-key-dispatch_wrap [data-testid="stHorizontalBlock"] {{
+      flex-wrap: wrap !important;
+      justify-content: space-between !important;
+      row-gap: 0.36rem !important;
+      column-gap: 0.36rem !important;
+    }}
+    .st-key-dispatch_wrap [data-testid="stColumn"]:has(.st-key-delivery_vehicle_picker) {{
+      flex: 1.35 1 128px !important;
+      width: auto !important;
+      min-width: 120px !important;
+    }}
+    .st-key-dispatch_wrap [data-testid="stColumn"]:has(.st-key-dynamic_batch_size) {{
+      flex: 0 0 76px !important;
+      width: 76px !important;
+      min-width: 76px !important;
+    }}
+    .st-key-dispatch_wrap [data-testid="stColumn"]:has(.st-key-btn_receive_batch),
+    .st-key-dispatch_wrap [data-testid="stColumn"]:has(.st-key-btn_start_delivery),
+    .st-key-dispatch_wrap [data-testid="stColumn"]:has(.st-key-btn_release_batch),
+    .st-key-dispatch_wrap [data-testid="stColumn"]:has(.st-key-btn_complete_trip),
+    .st-key-dispatch_wrap [data-testid="stColumn"]:has(.st-key-btn_no_pending) {{
+      flex: 1 1 115px !important;
+      width: auto !important;
+      min-width: 105px !important;
+    }}
+    .st-key-live_header div[data-baseweb="select"] > div {{
+      min-height: 35px !important;
+    }}
+    .st-key-live_header div[data-baseweb="select"] span,
+    .st-key-live_header div[data-baseweb="select"] div[value] {{
+      font-size: 0.77rem !important;
+    }}
+
+    /* Mobile Landmark controls: From & To fill row 2; Vehicle & Navigate fill row 3 */
+    .st-key-landmark_bar [data-testid="stHorizontalBlock"] {{
+      flex-wrap: wrap !important;
+      row-gap: 0.36rem !important;
+      column-gap: 0.36rem !important;
+    }}
+    .st-key-landmark_bar [data-testid="stColumn"]:has(.st-key-landmark_from_val),
+    .st-key-landmark_bar [data-testid="stColumn"]:has(.st-key-landmark_from_empty) {{
+      order: 1 !important;
+      flex: 1 1 46% !important;
+      min-width: 0 !important;
+    }}
+    .st-key-landmark_bar [data-testid="stColumn"]:has(.st-key-landmark_to_val),
+    .st-key-landmark_bar [data-testid="stColumn"]:has(.st-key-landmark_to_empty) {{
+      order: 2 !important;
+      flex: 1 1 46% !important;
+      min-width: 0 !important;
+    }}
+    .st-key-landmark_bar [data-testid="stColumn"]:has(.st-key-nav_vehicle_picker) {{
+      order: 3 !important;
+      flex: 1 1 0 !important;
+      width: auto !important;
+      min-width: 118px !important;
+    }}
+    .st-key-landmark_bar [data-testid="stColumn"]:has(.st-key-btn_go_landmark) {{
+      order: 4 !important;
+      flex: 1 1 0 !important;
+      width: auto !important;
+      min-width: 105px !important;
+    }}
+
+    .st-key-live_header .st-key-mode_switch div.stButton > button {{
+      min-height: 27px !important;
+      padding: 0.14rem 0.56rem !important;
+    }}
+    .st-key-live_header .st-key-mode_switch div.stButton > button p {{
+      font-size: 0.72rem !important;
+    }}
+    .st-key-live_header div.stButton > button {{
+      padding: 0.28rem 0.74rem !important;
+      min-height: 36px !important;
+    }}
+    .st-key-live_header div.stButton > button p {{
+      font-size: 0.78rem !important;
+    }}
+    .st-key-live_header .st-key-btn_orders_live button,
+    .st-key-live_header .st-key-btn_add_live button {{
+      min-height: 37px !important;
+      padding: 0.34rem 0.9rem !important;
+    }}
+    .st-key-live_header .st-key-btn_orders_live button p,
+    .st-key-live_header .st-key-btn_add_live button p {{
+      font-size: 0.82rem !important;
+    }}
+    .st-key-live_header .brand-lockup {{
+      width: auto; gap: 6px; min-height: 32px; padding: 0;
+    }}
+    .st-key-live_header .brand-mark {{
+      width: 25px; height: 25px; border-radius: 7px;
+    }}
+    .st-key-live_header .brand-title {{
+      font-size: 0.86rem;
+    }}
+    .st-key-live_header .brand-sub {{
+      display: none;
+    }}
+    .st-key-live_header .queue-pill {{
+      margin-left: 2px; font-size: 0.68rem; padding: 2px 6px;
+    }}
+    .st-key-live_header .queue-pill .q-word {{
+      display: none;
+    }}
+  }}
+
+  /* =========================================================
+     SHARED & ORDER MANAGEMENT STYLES (UNTOUCHED ORIGINAL)
+     ========================================================= */
   label, p {{ color: {text_main} !important; }}
 
   div[data-testid="stToast"],
@@ -1408,11 +2009,9 @@ st.markdown(f"""
     background: #10b981; flex: none;
   }}
   @media (max-width: 640px) {{
-    .brand-lockup {{ width: 100%; justify-content: flex-start; min-height: 32px; padding: 0 2px; }}
-    .brand-mark {{ width: 28px; height: 28px; }}
-    .brand-title {{ font-size: 0.96rem; }}
-    .brand-sub {{ font-size: 0.58rem; }}
-    .queue-pill {{ margin-left: auto; font-size: 0.68rem; padding: 3px 8px; }}
+    .st-key-orders_header .brand-lockup {{ width: 100%; justify-content: flex-start; min-height: 32px; padding: 0 2px; }}
+    .st-key-orders_header .brand-mark {{ width: 28px; height: 28px; }}
+    .st-key-orders_header .brand-title {{ font-size: 0.96rem; }}
   }}
 
   .kpis {{ display: flex; gap: 12px; margin-bottom: 0.5rem; }}
@@ -1456,117 +2055,101 @@ def render_orders_table(rows):
 
 
 # ==========================================================
-# VIEW 1: LIVE DISPATCH MAP
+# VIEW 1: LIVE DISPATCH MAP (MODE-BASED: DELIVERY vs NAVIGATE)
 # ==========================================================
 if is_live:
-    c_brand, c_act, c_ord, c_add, c_theme = st.columns(
-        [1.95, 2.95, 0.72, 0.72, 0.48], gap="small", vertical_alignment="center"
-    )
-
-    with c_brand:
-        st.markdown(
-            f'<div class="brand-lockup">'
-            f'  <div style="display:flex;align-items:center;gap:10px;">'
-            f'    <div class="brand-mark" aria-hidden="true">'
-            f'      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'
-            f'        <circle cx="6" cy="18" r="2.5"></circle>'
-            f'        <circle cx="18" cy="6" r="2.5"></circle>'
-            f'        <path d="M6 15.5V13a3 3 0 0 1 3-3h6a3 3 0 0 0 3-3V8.5"></path>'
-            f'      </svg>'
-            f'    </div>'
-            f'    <div class="brand-text">'
-            f'      <div class="brand-title">City Navigator</div>'
-            f'      <div class="brand-sub">Fifth Settlement &bull; Dispatch</div>'
-            f'    </div>'
-            f'  </div>'
-            f'  <div class="queue-pill"><b>{pending_count}</b><span>queued</span></div>'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
-
-    with c_act:
-        dispatch_controls(nodes, raw_graph, road_graph, get_dist, hub_coords, pending_count)
-
-    with c_ord:
-        if st.button("Orders", use_container_width=True):
-            st.session_state.view = "orders"
-            st.rerun()
-
-    with c_add:
-        add_order_trigger(customer_homes, label="+ Add")
-
-    with c_theme:
-        theme_button("theme_btn_live")
-
-    if stage != "delivering":
-        all_names = [item["name"] for item in navigable_landmarks]
-
-        n1, n2, n3 = st.container(key="landmark_bar").columns([2.2, 2.2, 0.78], gap="small", vertical_alignment="center")
-        with n1:
-            if all_names:
-                default_from_idx = all_names.index(HUB_NAME) if HUB_NAME in all_names else 0
-                from_name = st.selectbox(
-                    "From Landmark",
-                    all_names,
-                    index=default_from_idx,
-                    format_func=lambda nm: f"From: {nm} ({landmarks_hash.get(nm)['type']})",
-                    label_visibility="collapsed",
-                    key="landmark_from_val",
+    with st.container(key="live_header"):
+        if app_mode == "delivery":
+            c_brand, c_mode, c_act, c_ord, c_add, c_theme = st.columns(
+                [1.8, 1.0, 2.6, 0.85, 0.85, 0.35], gap="small", vertical_alignment="center"
+            )
+            with c_brand:
+                st.markdown(
+                    f'<div class="brand-lockup">'
+                    f'  <div style="display:flex;align-items:center;gap:10px;">'
+                    f'    <div class="brand-mark" aria-hidden="true">'
+                    f'      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'
+                    f'        <circle cx="6" cy="18" r="2.5"></circle>'
+                    f'        <circle cx="18" cy="6" r="2.5"></circle>'
+                    f'        <path d="M6 15.5V13a3 3 0 0 1 3-3h6a3 3 0 0 0 3-3V8.5"></path>'
+                    f'      </svg>'
+                    f'    </div>'
+                    f'    <div class="brand-text">'
+                    f'      <div class="brand-title">City Navigator</div>'
+                    f'      <div class="brand-sub">Fifth Settlement &bull; Dispatch</div>'
+                    f'    </div>'
+                    f'  </div>'
+                    f'  <div class="queue-pill"><b>{pending_count}</b><span class="q-word">queued</span></div>'
+                    f'</div>',
+                    unsafe_allow_html=True,
                 )
-            else:
-                from_name = None
-                st.selectbox(
-                    "From Landmark",
-                    ["No landmarks available"],
-                    disabled=True,
-                    label_visibility="collapsed",
-                    key="landmark_from_empty",
-                )
-        with n2:
-            to_options = [nm for nm in all_names if nm != from_name] if from_name else []
-            if to_options:
-                to_name = st.selectbox(
-                    "To Landmark",
-                    to_options,
-                    format_func=lambda nm: f"To: {nm} ({landmarks_hash.get(nm)['type']})",
-                    label_visibility="collapsed",
-                    key="landmark_to_val",
-                )
-            else:
-                to_name = None
-                st.selectbox(
-                    "To Landmark",
-                    ["No destination available"],
-                    disabled=True,
-                    label_visibility="collapsed",
-                    key="landmark_to_empty",
-                )
-        with n3:
-            if st.button("Navigate", use_container_width=True, disabled=(not from_name or not to_name), key="btn_go_landmark"):
-                plan, route, legs_payload = plan_landmark_navigation(
-                    road_graph, nodes, raw_graph, landmarks_hash.get(from_name), landmarks_hash.get(to_name)
-                )
-                if not route.get("reachable", True) or not legs_payload:
-                    st.toast("No reachable route between selected landmarks.")
-                else:
-                    st.session_state.plan = plan
-                    st.session_state.route = route
-                    st.session_state.legs_payload = legs_payload
-                    st.session_state.nav_mode = "landmark"
-                    st.session_state.stage = "delivering"
+            with c_mode:
+                render_mode_switcher()
+            with c_act:
+                dispatch_controls(nodes, raw_graph, road_graph, get_dist, hub_coords, pending_count)
+            with c_ord:
+                if st.button("Orders", key="btn_orders_live", use_container_width=True):
+                    st.session_state.view = "orders"
                     st.rerun()
+            with c_add:
+                add_order_trigger(customer_homes, label="+ Add", key="btn_add_live", full_width=True)
+            with c_theme:
+                theme_button("theme_btn_live", full_width=False)
 
-    render_navigation_map(
-        static_map_json,
-        stage=stage,
-        batch=st.session_state.batch,
-        plan=st.session_state.plan,
-        legs_payload=st.session_state.legs_payload,
-        pending_count=pending_count,
-        dark_mode=dark,
-        nav_mode=nav_mode,
-        vehicle=st.session_state.vehicle,
-    )
+        else:
+            c_brand, c_mode, c_nav, c_theme = st.columns(
+                [1.4, 1.0, 4.4, 0.35], gap="small", vertical_alignment="center"
+            )
+            with c_brand:
+                st.markdown(
+                    '<div class="brand-lockup">'
+                    '  <div style="display:flex;align-items:center;gap:10px;">'
+                    '    <div class="brand-mark" aria-hidden="true">'
+                    '      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'
+                    '        <circle cx="6" cy="18" r="2.5"></circle>'
+                    '        <circle cx="18" cy="6" r="2.5"></circle>'
+                    '        <path d="M6 15.5V13a3 3 0 0 1 3-3h6a3 3 0 0 0 3-3V8.5"></path>'
+                    '      </svg>'
+                    '    </div>'
+                    '    <div class="brand-text">'
+                    '      <div class="brand-title">City Navigator</div>'
+                    '      <div class="brand-sub">Fifth Settlement &bull; Navigation</div>'
+                    '    </div>'
+                    '  </div>'
+                    '</div>',
+                    unsafe_allow_html=True,
+                )
+            with c_mode:
+                render_mode_switcher()
+            with c_nav:
+                landmark_controls(nodes, raw_graph, road_graph, navigable_landmarks, landmarks_hash)
+            with c_theme:
+                theme_button("theme_btn_live", full_width=False)
+
+    if app_mode == "delivery":
+        render_navigation_map(
+            static_map_json,
+            stage=st.session_state.stage,
+            batch=st.session_state.batch,
+            plan=st.session_state.plan,
+            legs_payload=st.session_state.legs_payload,
+            pending_count=pending_count,
+            dark_mode=dark,
+            nav_mode="delivery",
+            vehicle=st.session_state.delivery_vehicle,
+        )
+    else:
+        render_navigation_map(
+            static_map_json,
+            stage="delivering" if st.session_state.nav_active else "idle",
+            batch=[],
+            plan=st.session_state.nav_plan if st.session_state.nav_active else None,
+            legs_payload=st.session_state.nav_legs_payload if st.session_state.nav_active else [],
+            pending_count=pending_count,
+            dark_mode=dark,
+            nav_mode="landmark",
+            vehicle=st.session_state.nav_vehicle,
+        )
 
 else:
     # ==========================================================
