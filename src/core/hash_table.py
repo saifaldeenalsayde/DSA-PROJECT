@@ -5,7 +5,7 @@ class HashTable:
         self.buckets = []
         for i in range(self.size):
             self.buckets.append([])
-    def hash(self, key):
+    def hashfn(self, key):
         k = str(key).strip().lower()
         h = hash(k)
         if h < 0:
@@ -29,7 +29,7 @@ class HashTable:
             return
         if self.count >= 8 * self.size:
             self.resize(self.size * 2)
-        idx = self.hash(key)
+        idx = self.hashfn(key)
         clean_key = str(key).strip().lower()
         for i in range(len(self.buckets[idx])):
             k, v = self.buckets[idx][i]
@@ -41,7 +41,7 @@ class HashTable:
     def get(self, key):
         if key is None:
             return None
-        idx = self.hash(key)
+        idx = self.hashfn(key)
         clean_key = str(key).strip().lower()
         for k, v in self.buckets[idx]:
             if str(k).strip().lower() == clean_key:
@@ -55,7 +55,7 @@ class HashTable:
     def delete(self, key):
         if key is None:
             return False
-        idx = self.hash(key)
+        idx = self.hashfn(key)
         clean_key = str(key).strip().lower()
         for i in range(len(self.buckets[idx])):
             k, v = self.buckets[idx][i]
