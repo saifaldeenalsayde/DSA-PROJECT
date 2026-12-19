@@ -37,7 +37,7 @@ def pivot(table, BV, p_row, p_col):
 def simplex(table, BV):
     f = len(table) - 1
     sol = len(table[0]) - 1
-    for i in range(5000):
+    for i in range(200):
         p_col = -1
         for j in range(sol):
             if table[f][j] < -EPS:
