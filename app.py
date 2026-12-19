@@ -1,4 +1,3 @@
-import hashlib
 import html
 import json
 import math
@@ -620,19 +619,27 @@ MAP_TEMPLATE = r"""
 <div id="panel" class="card panel"></div>
 <script>
 const STATIC = __STATIC__;
-const STATE = __STATE__;
 const { roads, places, hub } = STATIC;
-const { stage, batch, legs, totalDist, totalMin, pending, initialDark, navMode, origin, vehicle } = STATE;
-const isMoto = (vehicle === 'motorcycle');
-const vehLabel = isMoto ? 'Motorcycle' : 'Car';
-const vehBadgeIcon = isMoto
-  ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.44 9.03L15.41 5H11v2h3.59l2 2H5c-2.8 0-5 2.2-5 5s2.2 5 5 5c2.46 0 4.45-1.69 4.9-4h1.65l2.77-2.77c-.21.54-.32 1.14-.32 1.77 0 2.8 2.2 5 5 5s5-2.2 5-5c0-2.65-1.97-4.77-4.56-4.97zM7.82 15C7.4 16.15 6.28 17 5 17c-1.63 0-3-1.37-3-3s1.37-3 3-3c1.28 0 2.4.85 2.82 2H5v2h2.82zM19 17c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z"/></svg>'
-  : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg>';
-const vehBadge = `<span class="veh-pill">${vehBadgeIcon}${vehLabel}</span>`;
+const $ = id => document.getElementById(id);
+const panel = $('panel');
+const chip = p => `<span class="chip p${p}">${{1:'URGENT',2:'HIGH',3:'NORMAL'}[p] || 'P'+p}</span>`;
+const fmtDist = m => m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.max(0, Math.round(m / 10) * 10) + ' m';
+let toastTimer = null;
+function showToast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2100);
+}
+function meters(a, b) { return L.latLng(a).distanceTo(L.latLng(b)); }
+function bearingDeg(p1, p2) {
+  const dy = p2[0] - p1[0], dx = (p2[1] - p1[1]) * Math.cos(p1[0] * Math.PI / 180);
+  return (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
+}
 
 const regionBounds = L.latLngBounds(STATIC.bounds);
 let isMobile = window.innerWidth <= 640;
 const map = L.map('map', {
+  preferCanvas: true,
   zoomControl: false, attributionControl: false, zoomSnap: 0.25, maxZoom: 19,
   scrollWheelZoom: true, touchZoom: true, doubleClickZoom: true,
   maxBounds: regionBounds.pad(1.2), maxBoundsViscosity: 0.8
@@ -643,6 +650,11 @@ map.fitBounds(regionBounds, {
   paddingBottomRight: isMobile ? [18, 90] : [60, 50]
 });
 map.setMinZoom(map.getZoom() - 1);
+
+map.createPane('roadsPane'); map.getPane('roadsPane').style.zIndex = 410;
+map.createPane('tripPane');  map.getPane('tripPane').style.zIndex = 450;
+const roadCanvas = L.canvas({ pane: 'roadsPane', padding: 0.5 });
+
 let resizeFrame = null;
 window.addEventListener('resize', () => {
   if (resizeFrame) cancelAnimationFrame(resizeFrame);
@@ -651,26 +663,51 @@ window.addEventListener('resize', () => {
     map.invalidateSize({ animate: false, pan: false });
   });
 });
+
+const coordKey = p => p[0].toFixed(5) + ',' + p[1].toFixed(5);
+const edgeName = {}, degree = {};
+roads.forEach(r => {
+  for (let i = 0; i < r.pts.length - 1; i++) {
+    const a = coordKey(r.pts[i]), b = coordKey(r.pts[i + 1]);
+    edgeName[a + '|' + b] = edgeName[b + '|' + a] = r.name;
+    degree[a] = (degree[a] || 0) + 1; degree[b] = (degree[b] || 0) + 1;
+  }
+});
+const nameOf = (a, b) => edgeName[coordKey(a) + '|' + coordKey(b)] || '';
+function maneuversOf(pts) {
+  const out = []; let along = 0;
+  for (let i = 1; i < pts.length - 1; i++) {
+    along += meters(pts[i - 1], pts[i]);
+    const turn = ((bearingDeg(pts[i], pts[i + 1]) - bearingDeg(pts[i - 1], pts[i]) + 540) % 360) - 180;
+    const junction = (degree[coordKey(pts[i])] || 0) >= 3;
+    if (Math.abs(turn) > 60 || (junction && Math.abs(turn) > 35)) {
+      out.push({ at: along, turn, street: nameOf(pts[i], pts[i + 1]) });
+    }
+  }
+  return out;
+}
+
+let currentDark = false, currentBaseMode = 'map', base = null;
 function vectorBase(style) {
   try { return L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/' + style }); }
   catch (e) { return L.layerGroup(); }
 }
-const makers = {
-  map: () => vectorBase(initialDark ? 'dark' : 'liberty'),
-  sat: () => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18 })
-};
-let base = null;
 function setBase(name) {
-  if (base) map.removeLayer(base);
-  try { base = makers[name]().addTo(map); } catch (e) { base = null; }
+  if (base) { try { map.removeLayer(base); } catch (e) {} base = null; }
+  try {
+    base = (name === 'sat')
+      ? L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18 }).addTo(map)
+      : vectorBase(currentDark ? 'dark' : 'liberty').addTo(map);
+  } catch (e) { base = null; }
 }
+
 const connectorLayer = L.layerGroup().addTo(map);
 const casingLayer = L.layerGroup().addTo(map);
 const fillLayer = L.layerGroup().addTo(map);
 const laneLayer = L.layerGroup().addTo(map);
 const roadLines = roads.map(r => {
   const main = r.name && (r.dist > 110 || r.name.includes('St') || r.name.includes('Axis'));
-  const style = { lineCap: 'round', lineJoin: 'round' };
+  const style = { renderer: roadCanvas, pane: 'roadsPane', lineCap: 'round', lineJoin: 'round' };
   const casing = L.polyline(r.pts, { ...style, weight: main ? 6.2 : 3.8, interactive: false }).addTo(casingLayer);
   const fill = L.polyline(r.pts, { ...style, weight: main ? 4.0 : 2.2 }).addTo(fillLayer);
   const lane = main ? L.polyline(r.pts, { ...style, weight: 0.9, dashArray: '5, 7', interactive: false }).addTo(laneLayer) : null;
@@ -682,9 +719,13 @@ places.forEach(p => {
   if (!p.nearest_pt) return;
   const isHub = p.kind === 'hub';
   const line = L.polyline([[p.lat, p.lon], p.nearest_pt], {
+    renderer: roadCanvas, pane: 'roadsPane',
     weight: isHub ? 2.6 : 1.6, dashArray: isHub ? '5, 5' : '3, 4', opacity: isHub ? 0.9 : 0.65, interactive: false
   }).addTo(connectorLayer);
-  const dot = L.circleMarker(p.nearest_pt, { radius: isHub ? 3.5 : 2.3, weight: 1.2, fillOpacity: 1, interactive: false }).addTo(connectorLayer);
+  const dot = L.circleMarker(p.nearest_pt, {
+    renderer: roadCanvas, pane: 'roadsPane',
+    radius: isHub ? 3.5 : 2.3, weight: 1.2, fillOpacity: 1, interactive: false
+  }).addTo(connectorLayer);
   connectorLines.push({ line, dot, isHub });
 });
 const roadColors = {
@@ -706,18 +747,9 @@ function paintRoads(mode) {
   });
 }
 function loadSavedBase() {
-  try {
-    const v = window.parent.localStorage.getItem('city_nav_base_layer');
-    if (v === 'map' || v === 'sat') return v;
-  } catch (e) {}
-  try {
-    const v = window.localStorage.getItem('city_nav_base_layer');
-    if (v === 'map' || v === 'sat') return v;
-  } catch (e) {}
-  try {
-    const v = window.parent.__cityNavBaseLayer;
-    if (v === 'map' || v === 'sat') return v;
-  } catch (e) {}
+  try { const v = window.parent.localStorage.getItem('city_nav_base_layer'); if (v === 'map' || v === 'sat') return v; } catch (e) {}
+  try { const v = window.localStorage.getItem('city_nav_base_layer'); if (v === 'map' || v === 'sat') return v; } catch (e) {}
+  try { const v = window.parent.__cityNavBaseLayer; if (v === 'map' || v === 'sat') return v; } catch (e) {}
   return 'map';
 }
 function saveBase(name) {
@@ -726,19 +758,18 @@ function saveBase(name) {
   try { window.parent.__cityNavBaseLayer = name; } catch (e) {}
 }
 function applyBaseMode(name) {
-  const mode = (name === 'sat') ? 'sat' : 'map';
-  setBase(mode);
-  paintRoads(mode === 'sat' ? 'sat' : (initialDark ? 'dark' : 'light'));
-  document.querySelectorAll('[data-base]').forEach(b => b.classList.toggle('active', b.dataset.base === mode));
+  currentBaseMode = (name === 'sat') ? 'sat' : 'map';
+  setBase(currentBaseMode);
+  paintRoads(currentBaseMode === 'sat' ? 'sat' : (currentDark ? 'dark' : 'light'));
+  document.querySelectorAll('[data-base]').forEach(b => b.classList.toggle('active', b.dataset.base === currentBaseMode));
 }
-document.body.classList.toggle('dark', initialDark);
-applyBaseMode(loadSavedBase());
-setTimeout(() => map.invalidateSize({ animate: false, pan: false }), 120);
 document.querySelectorAll('[data-base]').forEach(btn => btn.onclick = () => {
   const name = btn.dataset.base;
+  if (name === currentBaseMode) return;
   saveBase(name);
   applyBaseMode(name);
 });
+
 const icons = {
   home:        ['#475569', '<path d="M12 4L4 11h2.5v8h4v-5h3v5h4v-8H20L12 4z"/>', 24, 220],
   mosque:      ['#16a34a', '<path d="M12 2.5v2.5c3.6 1.3 5.5 3.6 5.5 6.5h-11c0-2.9 1.9-5.2 5.5-6.5zM5 12.5h14v8.5h-5v-4a2 2 0 00-4 0v4H5v-8.5z"/>', 28, 520],
@@ -756,209 +787,351 @@ const icons = {
   landmark:    ['#f59e0b', '<path d="M12 2.5l2.9 6.2 6.6.8-4.9 4.5 1.3 6.5L12 17.2 6.1 20.5l1.3-6.5-4.9-4.5 6.6-.8L12 2.5z"/>', 26, 480]
 };
 places.forEach(p => {
-  let html, size, anchor, z;
+  let iconHtml, size, anchor, z;
   if (p.kind === 'hub') {
-    html = '<div class="hub-wrap"><div class="hub-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M7 2v8a2 2 0 01-1 1.7V22H4V11.7A2 2 0 013 10V2h1v6h1V2h1v6h1zm10 0c3 1 4 4 4 8v3h-3v9h-2V2z"/></svg></div><div class="hub-label">Gad Restaurant</div></div>';
+    iconHtml = '<div class="hub-wrap"><div class="hub-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M7 2v8a2 2 0 01-1 1.7V22H4V11.7A2 2 0 013 10V2h1v6h1V2h1v6h1zm10 0c3 1 4 4 4 8v3h-3v9h-2V2z"/></svg></div><div class="hub-label">Gad Restaurant</div></div>';
     size = [155, 36]; anchor = [17, 18]; z = 750;
   } else {
     const [color, path, s, zi] = icons[p.kind] || icons.landmark;
     const svgS = Math.round(s * 0.58);
-    html = `<div class="poi" style="background:${color}"><svg width="${svgS}" height="${svgS}" viewBox="0 0 24 24" fill="#fff">${path}</svg></div>`;
+    iconHtml = `<div class="poi" style="background:${color}"><svg width="${svgS}" height="${svgS}" viewBox="0 0 24 24" fill="#fff">${path}</svg></div>`;
     size = [s, s]; anchor = [s / 2, s / 2]; z = zi;
   }
-  const m = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html, iconSize: size, iconAnchor: anchor }), zIndexOffset: z }).addTo(map);
+  const m = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html: iconHtml, iconSize: size, iconAnchor: anchor }), zIndexOffset: z }).addTo(map);
   const snapNote = p.nearest_pt ? `<br><small style="color:#6b7280">Snapped to Node #${p.nearest_node}</small>` : '';
   const info = `<b>${p.name}</b><br><span style="color:#6b7280">${p.type}</span>${snapNote}`;
   if (p.kind !== 'hub' && p.kind !== 'home') m.bindTooltip(info, { direction: 'top', offset: [0, -10] });
   m.bindPopup(info);
 });
-const $ = id => document.getElementById(id);
-const panel = $('panel');
-const chip = p => `<span class="chip p${p}">${{1:'URGENT',2:'HIGH',3:'NORMAL'}[p] || 'P'+p}</span>`;
-const fmtDist = m => m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.max(0, Math.round(m / 10) * 10) + ' m';
-function showToast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2100); }
-function meters(a, b) { return L.latLng(a).distanceTo(L.latLng(b)); }
-function bearingDeg(p1, p2) { const dy = p2[0] - p1[0], dx = (p2[1] - p1[1]) * Math.cos(p1[0] * Math.PI / 180); return (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360; }
+
+const tripLayer = L.layerGroup().addTo(map);
 let overviewBounds = regionBounds;
 const fitPadding = () => ({ paddingTopLeft: isMobile ? [20, 145] : [380, 60], paddingBottomRight: isMobile ? [20, window.innerHeight * 0.42] : [65, 60], maxZoom: 16.5 });
 let follow = false;
 function setFollow(on) { follow = on; $('btnFollow').classList.toggle('active', on); }
 $('btnOverview').onclick = () => { setFollow(false); map.fitBounds(overviewBounds, fitPadding()); };
-if (stage === 'idle') {
-  panel.style.display = 'flex';
-  if (navMode === 'landmark') {
-    panel.innerHTML = `<div class="panel-head"><div class="title">City Navigator</div><div class="muted">Select a start and destination above to navigate</div></div>`;
-  } else {
-    panel.innerHTML = `<div class="panel-head"><div class="title">${pending ? 'Ready for deliveries' : 'Queue is empty'}</div><div class="muted">${pending} pending order(s) &bull; Hub: Gad Restaurant</div></div>`;
+$('btnFollow').onclick = () => setFollow(!follow);
+map.on('dragstart', () => setFollow(false));
+
+let animTimer = null, initializedBase = false, lastTripSig = '', lastStage = '';
+
+function applyState(STATE) {
+  if (!STATE) return;
+  const { stage, batch, legs, totalDist, totalMin, pending, initialDark, navMode, origin, vehicle } = STATE;
+  const wantDark = !!initialDark;
+
+  if (!initializedBase) {
+    currentDark = wantDark;
+    document.body.classList.toggle('dark', currentDark);
+    applyBaseMode(loadSavedBase());
+    initializedBase = true;
+    setTimeout(() => map.invalidateSize({ animate: false, pan: false }), 80);
+  } else if (wantDark !== currentDark) {
+    currentDark = wantDark;
+    document.body.classList.toggle('dark', currentDark);
+    if (currentBaseMode === 'map') { setBase('map'); paintRoads(currentDark ? 'dark' : 'light'); }
   }
-}
-if (stage === 'batch_ready' && batch.length > 0) {
-  panel.style.display = 'flex';
-  panel.innerHTML = `<div class="panel-head"><div class="head-row"><div class="title">${batch.length} order${batch.length > 1 ? 's' : ''} ready</div>${vehBadge}</div><div class="muted">Press Start Delivery to optimize the route</div></div><div class="stop-list">${batch.map((o, i) => `<div class="stop-row"><div class="s-badge">${i + 1}</div><div class="grow"><div class="name">${o.name}</div><div class="muted">Order #${o.order_id}</div></div>${chip(o.priority)}</div>`).join('')}</div>`;
-  const homes = places.filter(p => batch.some(o => o.name === p.name)).map(p => [p.lat, p.lon]);
-  homes.forEach(pt => L.circleMarker(pt, { radius: 16, color: '#1a73e8', weight: 2.5, fillOpacity: 0.14 }).addTo(map));
-  if (homes.length) { overviewBounds = L.latLngBounds(homes.concat([hub])); map.fitBounds(overviewBounds, fitPadding()); }
-}
-if (stage === 'delivering' && legs.length > 0) {
-  const isLandmarkNav = (navMode === 'landmark');
-  const tripOrigin = (isLandmarkNav && origin && origin.coords) ? origin.coords : hub;
-  const tripOriginName = (isLandmarkNav && origin && origin.name) ? origin.name : 'Gad Restaurant';
-  const orderLegs = isLandmarkNav ? legs : legs.filter(l => !l.is_return);
-  document.body.classList.add('nav');
-  $('navBanner').style.display = 'block';
-  panel.style.display = 'flex';
-  $('btnFollow').style.display = 'block';
-  $('btnFollow').textContent = isMoto ? 'Follow bike' : 'Follow car';
-  $('btnFollow').onclick = () => setFollow(!follow);
-  map.on('dragstart', () => setFollow(false));
-  const originLine = isLandmarkNav ? `<div class="muted" style="margin-top:2px;">From: ${tripOriginName}</div>` : '';
-  panel.innerHTML = `<div class="panel-head"><div class="head-row"><div class="eta"><span id="etaMin">${totalMin}</span> min<small id="etaDist">${fmtDist(totalDist)} left</small></div>${vehBadge}</div><div class="muted" id="etaArrive"></div>${originLine}<div class="progress"><i id="bar"></i></div></div><div class="ctrl-row"><button id="btnPause" class="ctrl-btn">Pause</button><button id="spd1" class="ctrl-btn active">1x</button><button id="spd2" class="ctrl-btn">2x</button><button id="spd3" class="ctrl-btn">3x</button></div><div class="stop-list">${orderLegs.map((l, i) => `<div id="row-${i}" class="stop-row"><div id="badge-${i}" class="s-badge">${isLandmarkNav ? 'B' : (i + 1)}</div><div class="grow"><div class="name">${l.name}</div><div class="muted">${isLandmarkNav ? 'Destination' : '#' + l.order_id} • <span id="stat-${i}">${fmtDist(l.dist_m)} • ${l.eta_min} min</span>${l.has_snap ? ' • Snap' : ''}</div></div>${isLandmarkNav ? '<span class="chip p3">NAV</span>' : chip(l.priority)}</div>`).join('')}</div><div class="legend-row"><span><i style="background:#1a73e8"></i>Route</span><span><i style="background:#f29900"></i>Snap</span><span><i style="background:#9aa0a6"></i>Driven</span></div>`;
-  const arrive = new Date(Date.now() + totalMin * 60000);
-  $('etaArrive').textContent = 'Trip ends about ' + arrive.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const key = p => p[0].toFixed(5) + ',' + p[1].toFixed(5);
-  const edgeName = {}, degree = {};
-  roads.forEach(r => { for (let i = 0; i < r.pts.length - 1; i++) { const a = key(r.pts[i]), b = key(r.pts[i + 1]); edgeName[a + '|' + b] = edgeName[b + '|' + a] = r.name; degree[a] = (degree[a] || 0) + 1; degree[b] = (degree[b] || 0) + 1; } });
-  const nameOf = (a, b) => edgeName[key(a) + '|' + key(b)] || '';
-  function maneuversOf(pts) {
-    const out = []; let along = 0;
-    for (let i = 1; i < pts.length - 1; i++) {
-      along += meters(pts[i - 1], pts[i]);
-      const turn = ((bearingDeg(pts[i], pts[i + 1]) - bearingDeg(pts[i - 1], pts[i]) + 540) % 360) - 180;
-      const junction = (degree[key(pts[i])] || 0) >= 3;
-      if (Math.abs(turn) > 60 || (junction && Math.abs(turn) > 35)) out.push({ at: along, turn, street: nameOf(pts[i], pts[i + 1]) });
+
+  const tripSig = JSON.stringify({ stage, batch, legs, totalDist, totalMin, pending, navMode, origin, vehicle });
+  if (tripSig === lastTripSig) return;
+  lastTripSig = tripSig;
+
+  if (animTimer) { clearInterval(animTimer); animTimer = null; }
+  tripLayer.clearLayers();
+  document.body.classList.remove('nav');
+  $('navBanner').style.display = 'none';
+  $('btnFollow').style.display = 'none';
+  setFollow(false);
+
+  const isMoto = (vehicle === 'motorcycle');
+  const vehLabel = isMoto ? 'Motorcycle' : 'Car';
+  const vehBadgeIcon = isMoto
+    ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.44 9.03L15.41 5H11v2h3.59l2 2H5c-2.8 0-5 2.2-5 5s2.2 5 5 5c2.46 0 4.45-1.69 4.9-4h1.65l2.77-2.77c-.21.54-.32 1.14-.32 1.77 0 2.8 2.2 5 5 5s5-2.2 5-5c0-2.65-1.97-4.77-4.56-4.97zM7.82 15C7.4 16.15 6.28 17 5 17c-1.63 0-3-1.37-3-3s1.37-3 3-3c1.28 0 2.4.85 2.82 2H5v2h2.82zM19 17c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg>';
+  const vehBadge = `<span class="veh-pill">${vehBadgeIcon}${vehLabel}</span>`;
+
+  if (stage === 'idle') {
+    overviewBounds = regionBounds;
+    panel.style.display = 'flex';
+    panel.innerHTML = (navMode === 'landmark')
+      ? `<div class="panel-head"><div class="title">City Navigator</div><div class="muted">Select a start and destination above to navigate</div></div>`
+      : `<div class="panel-head"><div class="title">${pending ? 'Ready for deliveries' : 'Queue is empty'}</div><div class="muted">${pending} pending order(s) &bull; Hub: Gad Restaurant</div></div>`;
+    if (lastStage && lastStage !== 'idle') {
+      map.fitBounds(regionBounds, { paddingTopLeft: isMobile ? [18, 52] : [360, 36], paddingBottomRight: isMobile ? [18, 90] : [60, 50] });
     }
-    return out;
   }
-  const allPts = [tripOrigin];
-  legs.forEach(leg => {
-    leg.road_coords.forEach(pt => allPts.push(pt));
-    if (leg.dest) allPts.push(leg.dest);
-    if (leg.road_coords.length >= 2) L.polyline(leg.road_coords, { color: (!isLandmarkNav && leg.is_return) ? '#5f6368' : '#1a73e8', weight: 5, opacity: 0.75, dashArray: (!isLandmarkNav && leg.is_return) ? '2, 9' : null, interactive: false }).addTo(map);
-  });
-  overviewBounds = L.latLngBounds(allPts);
-  map.fitBounds(overviewBounds, fitPadding());
-  const casing = L.polyline([], { color: '#fff', weight: 10, opacity: 0.95, interactive: false }).addTo(map);
-  const active = L.polyline([], { color: '#1a73e8', weight: 6.5, opacity: 1, interactive: false }).addTo(map);
-  const driven = L.polyline([], { color: '#9aa0a6', weight: 4.5, opacity: 1, interactive: false }).addTo(map);
-  const firstRoadPt = legs[0].road_coords[0] || tripOrigin;
-  const originHasSnap = (Math.abs(tripOrigin[0] - firstRoadPt[0]) > 1e-5 || Math.abs(tripOrigin[1] - firstRoadPt[1]) > 1e-5);
-  if (originHasSnap) {
-    L.polyline([tripOrigin, firstRoadPt], { color: '#f29900', weight: 3, dashArray: '3, 6' }).addTo(map);
-    L.circleMarker(firstRoadPt, { radius: 4.5, color: '#f29900', weight: 2.5, fillColor: '#fff', fillOpacity: 1 }).addTo(map).bindTooltip(`${tripOriginName} Nearest Node`, { direction: 'top' });
+
+  if (stage === 'batch_ready' && batch.length > 0) {
+    panel.style.display = 'flex';
+    panel.innerHTML = `<div class="panel-head"><div class="head-row"><div class="title">${batch.length} order${batch.length > 1 ? 's' : ''} ready</div>${vehBadge}</div><div class="muted">Press Start Delivery to optimize the route</div></div><div class="stop-list">${batch.map((o, i) => `<div class="stop-row"><div class="s-badge">${i + 1}</div><div class="grow"><div class="name">${o.name}</div><div class="muted">Order #${o.order_id}</div></div>${chip(o.priority)}</div>`).join('')}</div>`;
+    const homes = places.filter(p => batch.some(o => o.name === p.name)).map(p => [p.lat, p.lon]);
+    homes.forEach(pt => L.circleMarker(pt, { pane: 'tripPane', radius: 16, color: '#1a73e8', weight: 2.5, fillOpacity: 0.14 }).addTo(tripLayer));
+    if (homes.length) { overviewBounds = L.latLngBounds(homes.concat([hub])); map.fitBounds(overviewBounds, fitPadding()); }
   }
-  if (isLandmarkNav && origin && !origin.is_hub) {
-    const startIcon = L.divIcon({ className: '', html: '<div class="stop-pin origin"><b>A</b></div>', iconSize: [28, 28], iconAnchor: [14, 34] });
-    L.marker(tripOrigin, { icon: startIcon, zIndexOffset: 650 }).addTo(map).bindPopup(`<b>Start</b><br>${tripOriginName}`);
-  }
-  let n = 0;
-  legs.forEach((leg, i) => {
-    if ((!isLandmarkNav && leg.is_return) || !leg.dest) return;
-    n++;
-    if (leg.has_snap && leg.inter_pt) {
-      L.polyline([leg.inter_pt, leg.dest], { color: '#f29900', weight: 3, dashArray: '3, 6' }).addTo(map);
-      L.circleMarker(leg.inter_pt, { radius: 4.5, color: '#f29900', weight: 2.5, fillColor: '#fff', fillOpacity: 1 }).addTo(map).bindTooltip(`Nearest Intersection (#${leg.to_node})`, { direction: 'top' });
+
+  if (stage === 'delivering' && legs.length > 0) {
+    const isLandmarkNav = (navMode === 'landmark');
+    const tripOrigin = (isLandmarkNav && origin && origin.coords) ? origin.coords : hub;
+    const tripOriginName = (isLandmarkNav && origin && origin.name) ? origin.name : 'Gad Restaurant';
+    const orderLegs = isLandmarkNav ? legs : legs.filter(l => !l.is_return);
+    document.body.classList.add('nav');
+    $('navBanner').style.display = 'block';
+    panel.style.display = 'flex';
+    $('btnFollow').style.display = 'block';
+    $('btnFollow').textContent = isMoto ? 'Follow bike' : 'Follow car';
+    const originLine = isLandmarkNav ? `<div class="muted" style="margin-top:2px;">From: ${tripOriginName}</div>` : '';
+    panel.innerHTML = `<div class="panel-head"><div class="head-row"><div class="eta"><span id="etaMin">${totalMin}</span> min<small id="etaDist">${fmtDist(totalDist)} left</small></div>${vehBadge}</div><div class="muted" id="etaArrive"></div>${originLine}<div class="progress"><i id="bar"></i></div></div><div class="ctrl-row"><button id="btnPause" class="ctrl-btn">Pause</button><button id="spd1" class="ctrl-btn active">1x</button><button id="spd2" class="ctrl-btn">2x</button><button id="spd3" class="ctrl-btn">3x</button></div><div class="stop-list">${orderLegs.map((l, i) => `<div id="row-${i}" class="stop-row"><div id="badge-${i}" class="s-badge">${isLandmarkNav ? 'B' : (i + 1)}</div><div class="grow"><div class="name">${l.name}</div><div class="muted">${isLandmarkNav ? 'Destination' : '#' + l.order_id} • <span id="stat-${i}">${fmtDist(l.dist_m)} • ${l.eta_min} min</span>${l.has_snap ? ' • Snap' : ''}</div></div>${isLandmarkNav ? '<span class="chip p3">NAV</span>' : chip(l.priority)}</div>`).join('')}</div><div class="legend-row"><span><i style="background:#1a73e8"></i>Route</span><span><i style="background:#f29900"></i>Snap</span><span><i style="background:#9aa0a6"></i>Driven</span></div>`;
+    const arrive = new Date(Date.now() + totalMin * 60000);
+    $('etaArrive').textContent = 'Trip ends about ' + arrive.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+    const allPts = [tripOrigin];
+    legs.forEach(leg => {
+      leg.road_coords.forEach(pt => allPts.push(pt));
+      if (leg.dest) allPts.push(leg.dest);
+      if (leg.road_coords.length >= 2) L.polyline(leg.road_coords, { pane: 'tripPane', color: (!isLandmarkNav && leg.is_return) ? '#5f6368' : '#1a73e8', weight: 5, opacity: 0.75, dashArray: (!isLandmarkNav && leg.is_return) ? '2, 9' : null, interactive: false }).addTo(tripLayer);
+    });
+    overviewBounds = L.latLngBounds(allPts);
+    map.fitBounds(overviewBounds, fitPadding());
+
+    const casing = L.polyline([], { pane: 'tripPane', color: '#fff', weight: 10, opacity: 0.95, interactive: false }).addTo(tripLayer);
+    const active = L.polyline([], { pane: 'tripPane', color: '#1a73e8', weight: 6.5, opacity: 1, interactive: false }).addTo(tripLayer);
+    const driven = L.polyline([], { pane: 'tripPane', color: '#9aa0a6', weight: 4.5, opacity: 1, interactive: false }).addTo(tripLayer);
+    const firstRoadPt = legs[0].road_coords[0] || tripOrigin;
+    const originHasSnap = (Math.abs(tripOrigin[0] - firstRoadPt[0]) > 1e-5 || Math.abs(tripOrigin[1] - firstRoadPt[1]) > 1e-5);
+    if (originHasSnap) {
+      L.polyline([tripOrigin, firstRoadPt], { pane: 'tripPane', color: '#f29900', weight: 3, dashArray: '3, 6' }).addTo(tripLayer);
+      L.circleMarker(firstRoadPt, { pane: 'tripPane', radius: 4.5, color: '#f29900', weight: 2.5, fillColor: '#fff', fillOpacity: 1 }).addTo(tripLayer).bindTooltip(`${tripOriginName} Nearest Node`, { direction: 'top' });
     }
-    const pinLabel = isLandmarkNav ? 'B' : n;
-    const icon = L.divIcon({ className: '', html: `<div id="pin-${i}" class="stop-pin"><b>${pinLabel}</b></div>`, iconSize: [28, 28], iconAnchor: [14, 34] });
-    const snapTxt = leg.has_snap ? `Nearest Intersection #${leg.to_node} → Destination` : `At Intersection #${leg.to_node}`;
-    L.marker(leg.dest, { icon, zIndexOffset: 650 }).addTo(map).bindPopup(`<b>${isLandmarkNav ? 'Destination' : 'Stop #' + n}</b><br>${leg.name}<br><small>${snapTxt}</small>`);
-  });
-  const carSvg = isMoto
-    ? `<div class="car-wrap"><svg id="carRot" width="34" height="44" viewBox="0 0 40 52"><path d="M16 11 L11 1 L29 1 L24 11 Z" fill="rgba(253,224,71,0.38)"/><rect x="17.5" y="3" width="5" height="10" rx="2.5" fill="#111827" stroke="#ffffff" stroke-width="1.5"/><rect x="17.5" y="39" width="5" height="10" rx="2.5" fill="#111827" stroke="#ffffff" stroke-width="1.5"/><ellipse cx="9.5" cy="11.8" rx="2.6" ry="1.3" transform="rotate(-22 9.5 11.8)" fill="#e2e8f0" stroke="#0f172a" stroke-width="1"/><ellipse cx="30.5" cy="11.8" rx="2.6" ry="1.3" transform="rotate(22 30.5 11.8)" fill="#e2e8f0" stroke="#0f172a" stroke-width="1"/><path d="M5.5 18.2 C11 12.2, 29 12.2, 34.5 18.2" fill="none" stroke="#ffffff" stroke-width="6.6" stroke-linecap="round"/><path d="M5.5 18.2 C11 12.2, 29 12.2, 34.5 18.2" fill="none" stroke="#0f172a" stroke-width="3.6" stroke-linecap="round"/><path d="M15 12.5 Q20 9.5 25 12.5 L24 38 Q20 40.5 16 38 Z" fill="#111827" stroke="#ffffff" stroke-width="1.4"/><ellipse cx="20" cy="10.2" rx="2.8" ry="1.6" fill="#fde047"/><rect x="12.5" y="31.5" width="15" height="12" rx="2.8" fill="#f97316" stroke="#ffffff" stroke-width="1.6"/><line x1="15.2" y1="35.5" x2="24.8" y2="35.5" stroke="#ffedd5" stroke-width="1.4" stroke-linecap="round"/><path d="M13 25 L8.5 18" fill="none" stroke="#1e293b" stroke-width="3.8" stroke-linecap="round"/><path d="M27 25 L31.5 18" fill="none" stroke="#1e293b" stroke-width="3.8" stroke-linecap="round"/><ellipse cx="20" cy="25.5" rx="8.6" ry="4.8" fill="#1e293b" stroke="#ffffff" stroke-width="1.4"/><circle cx="20" cy="22.8" r="5.6" fill="#2563eb" stroke="#ffffff" stroke-width="1.7"/><path d="M15.6 20.4 Q20 17.2 24.4 20.4 Q20 21.8 15.6 20.4 Z" fill="#0f172a"/><path d="M17.5 25.4 Q20 26.8 22.5 25.4" fill="none" stroke="#93c5fd" stroke-width="1.2" stroke-linecap="round"/></svg></div>`
-    : `<div class="car-wrap"><svg id="carRot" width="22" height="34" viewBox="0 0 26 40"><rect x="3" y="2" width="20" height="36" rx="8" fill="#111827" stroke="#fff" stroke-width="2"/><path d="M6.5 13q6.5-4 13 0l-1.5 5h-10z" fill="#8ab4f8"/><rect x="7.5" y="28" width="11" height="4" rx="1.5" fill="#8ab4f8"/><circle cx="8" cy="5.5" r="1.6" fill="#fde293"/><circle cx="18" cy="5.5" r="1.6" fill="#fde293"/></svg></div>`;
-  const startPt = originHasSnap ? tripOrigin : firstRoadPt;
-  const car = L.marker(startPt, { icon: L.divIcon({ className: '', html: carSvg, iconSize: [48, 48], iconAnchor: [24, 24] }), zIndexOffset: 1000 }).addTo(map);
-  const timeline = [];
-  let roadTotal = 0, legAlong = 0;
-  function pushSegment(p1, p2, legIdx, phase, arrivedLast) {
-    const dist = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
-    const steps = Math.max(2, Math.min(20, Math.ceil(dist / 0.00008)));
-    const angle = bearingDeg(p1, p2);
-    const len = phase === 'road' ? meters(p1, p2) : 0;
-    const legBefore = phase === 'road' ? legAlong : 0;
-    for (let s = 0; s <= steps; s++) {
-      const t = s / steps;
-      timeline.push({ latlng: [p1[0] + t * (p2[0] - p1[0]), p1[1] + t * (p2[1] - p1[1])], angle, legIdx, phase, along: legBefore + t * len, total: roadTotal + t * len, arrived: s === steps && arrivedLast });
+    if (isLandmarkNav && origin && !origin.is_hub) {
+      const startIcon = L.divIcon({ className: '', html: '<div class="stop-pin origin"><b>A</b></div>', iconSize: [28, 28], iconAnchor: [14, 34] });
+      L.marker(tripOrigin, { icon: startIcon, zIndexOffset: 650 }).addTo(tripLayer).bindPopup(`<b>Start</b><br>${tripOriginName}`);
     }
-    roadTotal += len; legAlong += len;
-  }
-  if (originHasSnap) pushSegment(tripOrigin, firstRoadPt, 0, 'hub_out', false);
-  legs.forEach((leg, legIdx) => {
-    const pts = leg.road_coords; legAlong = 0; leg.maneuvers = maneuversOf(pts);
-    const isFinalStop = isLandmarkNav || !leg.is_return;
-    for (let i = 0; i < pts.length - 1; i++) pushSegment(pts[i], pts[i + 1], legIdx, 'road', i === pts.length - 2 && !leg.has_snap && isFinalStop);
-    leg.len = legAlong;
-    if (leg.has_snap && leg.inter_pt && leg.dest) {
-      pushSegment(leg.inter_pt, leg.dest, legIdx, 'snap_in', isFinalStop);
-      if (legIdx < legs.length - 1) pushSegment(leg.dest, leg.inter_pt, legIdx, 'snap_out', false);
-    } else if (pts.length === 1) pushSegment(pts[0], pts[0], legIdx, 'road', isFinalStop);
-  });
-  let activeLeg = -1, activePhase = '', frameIdx = 0, pauseTicks = 0, isPaused = false, speed = 1, timer = null;
-  $('btnPause').onclick = () => { isPaused = !isPaused; $('btnPause').textContent = isPaused ? 'Resume' : 'Pause'; };
-  [1, 2, 3].forEach(v => $('spd' + v).onclick = () => { speed = v; [1, 2, 3].forEach(x => $('spd' + x).classList.toggle('active', x === v)); startLoop(); });
-  function setBanner(dist, street, turn, ctx) { $('navDist').textContent = dist; $('navStreet').textContent = street; $('navCtx').textContent = ctx; $('navArrow').style.transform = `rotate(${turn}deg)`; }
-  function tick() {
-    if (isPaused) return;
-    if (pauseTicks > 0) { pauseTicks--; return; }
-    if (frameIdx >= timeline.length) {
-      clearInterval(timer);
-      if (isLandmarkNav) {
-        setBanner('Arrived', legs[0].name, 0, 'Destination reached');
-        showToast(`Arrived at ${legs[0].name}`);
-      } else {
-        setBanner('Trip complete', 'Returned to Gad Restaurant', 0, `All ${orderLegs.length} orders delivered`);
-        showToast('Back at Gad Restaurant — Ready for next batch');
+    let n = 0;
+    legs.forEach((leg, i) => {
+      if ((!isLandmarkNav && leg.is_return) || !leg.dest) return;
+      n++;
+      if (leg.has_snap && leg.inter_pt) {
+        L.polyline([leg.inter_pt, leg.dest], { pane: 'tripPane', color: '#f29900', weight: 3, dashArray: '3, 6' }).addTo(tripLayer);
+        L.circleMarker(leg.inter_pt, { pane: 'tripPane', radius: 4.5, color: '#f29900', weight: 2.5, fillColor: '#fff', fillOpacity: 1 }).addTo(tripLayer).bindTooltip(`Nearest Intersection (#${leg.to_node})`, { direction: 'top' });
       }
-      $('etaMin').textContent = '0'; $('etaDist').textContent = 'arrived'; $('bar').style.width = '100%';
-      return;
+      const pinLabel = isLandmarkNav ? 'B' : n;
+      const icon = L.divIcon({ className: '', html: `<div id="pin-${i}" class="stop-pin"><b>${pinLabel}</b></div>`, iconSize: [28, 28], iconAnchor: [14, 34] });
+      const snapTxt = leg.has_snap ? `Nearest Intersection #${leg.to_node} → Destination` : `At Intersection #${leg.to_node}`;
+      L.marker(leg.dest, { icon, zIndexOffset: 650 }).addTo(tripLayer).bindPopup(`<b>${isLandmarkNav ? 'Destination' : 'Stop #' + n}</b><br>${leg.name}<br><small>${snapTxt}</small>`);
+    });
+    const carSvg = isMoto
+      ? `<div class="car-wrap"><svg class="car-rot" width="34" height="44" viewBox="0 0 40 52"><path d="M16 11 L11 1 L29 1 L24 11 Z" fill="rgba(253,224,71,0.38)"/><rect x="17.5" y="3" width="5" height="10" rx="2.5" fill="#111827" stroke="#ffffff" stroke-width="1.5"/><rect x="17.5" y="39" width="5" height="10" rx="2.5" fill="#111827" stroke="#ffffff" stroke-width="1.5"/><ellipse cx="9.5" cy="11.8" rx="2.6" ry="1.3" transform="rotate(-22 9.5 11.8)" fill="#e2e8f0" stroke="#0f172a" stroke-width="1"/><ellipse cx="30.5" cy="11.8" rx="2.6" ry="1.3" transform="rotate(22 30.5 11.8)" fill="#e2e8f0" stroke="#0f172a" stroke-width="1"/><path d="M5.5 18.2 C11 12.2, 29 12.2, 34.5 18.2" fill="none" stroke="#ffffff" stroke-width="6.6" stroke-linecap="round"/><path d="M5.5 18.2 C11 12.2, 29 12.2, 34.5 18.2" fill="none" stroke="#0f172a" stroke-width="3.6" stroke-linecap="round"/><path d="M15 12.5 Q20 9.5 25 12.5 L24 38 Q20 40.5 16 38 Z" fill="#111827" stroke="#ffffff" stroke-width="1.4"/><ellipse cx="20" cy="10.2" rx="2.8" ry="1.6" fill="#fde047"/><rect x="12.5" y="31.5" width="15" height="12" rx="2.8" fill="#f97316" stroke="#ffffff" stroke-width="1.6"/><line x1="15.2" y1="35.5" x2="24.8" y2="35.5" stroke="#ffedd5" stroke-width="1.4" stroke-linecap="round"/><path d="M13 25 L8.5 18" fill="none" stroke="#1e293b" stroke-width="3.8" stroke-linecap="round"/><path d="M27 25 L31.5 18" fill="none" stroke="#1e293b" stroke-width="3.8" stroke-linecap="round"/><ellipse cx="20" cy="25.5" rx="8.6" ry="4.8" fill="#1e293b" stroke="#ffffff" stroke-width="1.4"/><circle cx="20" cy="22.8" r="5.6" fill="#2563eb" stroke="#ffffff" stroke-width="1.7"/><path d="M15.6 20.4 Q20 17.2 24.4 20.4 Q20 21.8 15.6 20.4 Z" fill="#0f172a"/><path d="M17.5 25.4 Q20 26.8 22.5 25.4" fill="none" stroke="#93c5fd" stroke-width="1.2" stroke-linecap="round"/></svg></div>`
+      : `<div class="car-wrap"><svg class="car-rot" width="22" height="34" viewBox="0 0 26 40"><rect x="3" y="2" width="20" height="36" rx="8" fill="#111827" stroke="#fff" stroke-width="2"/><path d="M6.5 13q6.5-4 13 0l-1.5 5h-10z" fill="#8ab4f8"/><rect x="7.5" y="28" width="11" height="4" rx="1.5" fill="#8ab4f8"/><circle cx="8" cy="5.5" r="1.6" fill="#fde293"/><circle cx="18" cy="5.5" r="1.6" fill="#fde293"/></svg></div>`;
+    const car = L.marker(originHasSnap ? tripOrigin : firstRoadPt, { icon: L.divIcon({ className: '', html: carSvg, iconSize: [48, 48], iconAnchor: [24, 24] }), zIndexOffset: 1000 }).addTo(tripLayer);
+
+    const timeline = [];
+    let roadTotal = 0, legAlong = 0;
+    function pushSegment(p1, p2, legIdx, phase, arrivedLast) {
+      const dist = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+      const steps = Math.max(2, Math.min(20, Math.ceil(dist / 0.00008)));
+      const angle = bearingDeg(p1, p2);
+      const len = phase === 'road' ? meters(p1, p2) : 0;
+      const legBefore = phase === 'road' ? legAlong : 0;
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        timeline.push({ latlng: [p1[0] + t * (p2[0] - p1[0]), p1[1] + t * (p2[1] - p1[1])], angle, legIdx, phase, along: legBefore + t * len, total: roadTotal + t * len, arrived: s === steps && arrivedLast });
+      }
+      roadTotal += len; legAlong += len;
     }
-    const f = timeline[frameIdx], leg = legs[f.legIdx];
-    if (f.legIdx !== activeLeg || f.phase !== activePhase) {
-      if (f.legIdx !== activeLeg) { casing.setLatLngs(leg.road_coords); active.setLatLngs(leg.road_coords); active.setStyle({ color: (!isLandmarkNav && leg.is_return) ? '#5f6368' : '#1a73e8' }); }
-      activeLeg = f.legIdx; activePhase = f.phase;
-      if (isLandmarkNav || !leg.is_return) { const row = $('row-' + activeLeg); if (row && !row.classList.contains('done')) { row.classList.add('active'); $('stat-' + activeLeg).textContent = 'In progress'; row.scrollIntoView({ block: 'nearest' }); } }
+    if (originHasSnap) pushSegment(tripOrigin, firstRoadPt, 0, 'hub_out', false);
+    legs.forEach((leg, legIdx) => {
+      const pts = leg.road_coords; legAlong = 0; leg.maneuvers = maneuversOf(pts);
+      const isFinalStop = isLandmarkNav || !leg.is_return;
+      for (let i = 0; i < pts.length - 1; i++) pushSegment(pts[i], pts[i + 1], legIdx, 'road', i === pts.length - 2 && !leg.has_snap && isFinalStop);
+      leg.len = legAlong;
+      if (leg.has_snap && leg.inter_pt && leg.dest) {
+        pushSegment(leg.inter_pt, leg.dest, legIdx, 'snap_in', isFinalStop);
+        if (legIdx < legs.length - 1) pushSegment(leg.dest, leg.inter_pt, legIdx, 'snap_out', false);
+      } else if (pts.length === 1) pushSegment(pts[0], pts[0], legIdx, 'road', isFinalStop);
+    });
+
+    let activeLeg = -1, activePhase = '', frameIdx = 0, pauseTicks = 0, isPaused = false, speed = 1;
+    $('btnPause').onclick = () => { isPaused = !isPaused; $('btnPause').textContent = isPaused ? 'Resume' : 'Pause'; };
+    [1, 2, 3].forEach(v => $('spd' + v).onclick = () => { speed = v; [1, 2, 3].forEach(x => $('spd' + x).classList.toggle('active', x === v)); startLoop(); });
+    function setBanner(dist, street, turn, ctx) { $('navDist').textContent = dist; $('navStreet').textContent = street; $('navCtx').textContent = ctx; $('navArrow').style.transform = `rotate(${turn}deg)`; }
+    const roadTotalAll = roadTotal;
+
+    function tick() {
+      if (isPaused) return;
+      if (pauseTicks > 0) { pauseTicks--; return; }
+      if (frameIdx >= timeline.length) {
+        clearInterval(animTimer); animTimer = null;
+        if (isLandmarkNav) { setBanner('Arrived', legs[0].name, 0, 'Destination reached'); showToast(`Arrived at ${legs[0].name}`); }
+        else { setBanner('Trip complete', 'Returned to Gad Restaurant', 0, `All ${orderLegs.length} orders delivered`); showToast('Back at Gad Restaurant — Ready for next batch'); }
+        $('etaMin').textContent = '0'; $('etaDist').textContent = 'arrived'; $('bar').style.width = '100%';
+        return;
+      }
+      const f = timeline[frameIdx], leg = legs[f.legIdx];
+      if (f.legIdx !== activeLeg || f.phase !== activePhase) {
+        if (f.legIdx !== activeLeg) { casing.setLatLngs(leg.road_coords); active.setLatLngs(leg.road_coords); active.setStyle({ color: (!isLandmarkNav && leg.is_return) ? '#5f6368' : '#1a73e8' }); }
+        activeLeg = f.legIdx; activePhase = f.phase;
+        if (isLandmarkNav || !leg.is_return) { const row = $('row-' + activeLeg); if (row && !row.classList.contains('done')) { row.classList.add('active'); $('stat-' + activeLeg).textContent = 'In progress'; row.scrollIntoView({ block: 'nearest' }); } }
+      }
+      const ctx = isLandmarkNav ? `${tripOriginName} → ${leg.name}` : (leg.is_return ? 'Returning to hub' : `Stop ${f.legIdx + 1} of ${orderLegs.length} • Order #${leg.order_id}`);
+      if (f.phase === 'hub_out') setBanner('Departing', `${tripOriginName} → Road Network`, 0, ctx);
+      else if (f.phase === 'snap_in') setBanner('Last mile', 'Nearest Node → ' + leg.name, 0, ctx);
+      else if (f.phase === 'snap_out') setBanner('Head back', 'Returning to the road network', 180, ctx);
+      else {
+        const next = leg.maneuvers.find(m => m.at > f.along + 1);
+        if (next) { const side = next.turn > 0 ? 'right' : 'left'; const verb = Math.abs(next.turn) > 150 ? 'Make a U-turn' : 'Turn ' + side; setBanner(fmtDist(next.at - f.along), verb + (next.street ? ' onto ' + next.street : ''), Math.max(-135, Math.min(135, next.turn)), ctx); }
+        else setBanner(fmtDist(leg.len - f.along), 'Continue to ' + leg.name, 0, ctx);
+      }
+      car.setLatLng(f.latlng);
+      const carEl = car.getElement(); const rot = carEl ? carEl.querySelector('.car-rot') : null;
+      if (rot) rot.style.transform = `rotate(${f.angle}deg)`;
+      if (follow) map.setView(f.latlng, Math.max(map.getZoom(), 17), { animate: false });
+      if (f.phase === 'road') {
+        if (!driven.ring || driven.legIdx !== f.legIdx) { driven.ring = []; driven.legIdx = f.legIdx; (driven.rings = driven.rings || []).push(driven.ring); }
+        driven.ring.push(f.latlng); driven.setLatLngs(driven.rings);
+        const frac = roadTotalAll ? f.total / roadTotalAll : 1;
+        $('bar').style.width = (frac * 100).toFixed(1) + '%'; $('etaDist').textContent = fmtDist(totalDist * (1 - frac)) + ' left'; $('etaMin').textContent = (totalMin * (1 - frac)).toFixed(1);
+      }
+      if (f.arrived && (isLandmarkNav || !leg.is_return)) {
+        const pin = $('pin-' + f.legIdx); if (pin) { pin.classList.add('done'); pin.innerHTML = '<b>&#10003;</b>'; }
+        const row = $('row-' + f.legIdx); if (row) { row.classList.remove('active'); row.classList.add('done'); $('badge-' + f.legIdx).innerHTML = '&#10003;'; $('stat-' + f.legIdx).textContent = 'Arrived'; }
+        showToast(isLandmarkNav ? `Arrived at ${leg.name}` : `Order #${leg.order_id} delivered`); pauseTicks = 20;
+      }
+      frameIdx++;
     }
-    const ctx = isLandmarkNav
-      ? `${tripOriginName} → ${leg.name}`
-      : (leg.is_return ? 'Returning to hub' : `Stop ${f.legIdx + 1} of ${orderLegs.length} • Order #${leg.order_id}`);
-    if (f.phase === 'hub_out') setBanner('Departing', `${tripOriginName} → Road Network`, 0, ctx);
-    else if (f.phase === 'snap_in') setBanner('Last mile', 'Nearest Node → ' + leg.name, 0, ctx);
-    else if (f.phase === 'snap_out') setBanner('Head back', 'Returning to the road network', 180, ctx);
-    else {
-      const next = leg.maneuvers.find(m => m.at > f.along + 1);
-      if (next) { const side = next.turn > 0 ? 'right' : 'left'; const verb = Math.abs(next.turn) > 150 ? 'Make a U-turn' : 'Turn ' + side; setBanner(fmtDist(next.at - f.along), verb + (next.street ? ' onto ' + next.street : ''), Math.max(-135, Math.min(135, next.turn)), ctx); }
-      else setBanner(fmtDist(leg.len - f.along), 'Continue to ' + leg.name, 0, ctx);
-    }
-    car.setLatLng(f.latlng);
-    $('carRot').style.transform = `rotate(${f.angle}deg)`;
-    if (follow) map.setView(f.latlng, Math.max(map.getZoom(), 17), { animate: false });
-    if (f.phase === 'road') {
-      if (!driven.ring || driven.legIdx !== f.legIdx) { driven.ring = []; driven.legIdx = f.legIdx; (driven.rings = driven.rings || []).push(driven.ring); }
-      driven.ring.push(f.latlng); driven.setLatLngs(driven.rings);
-      const frac = roadTotalAll ? f.total / roadTotalAll : 1;
-      $('bar').style.width = (frac * 100).toFixed(1) + '%'; $('etaDist').textContent = fmtDist(totalDist * (1 - frac)) + ' left'; $('etaMin').textContent = (totalMin * (1 - frac)).toFixed(1);
-    }
-    if (f.arrived && (isLandmarkNav || !leg.is_return)) {
-      const pin = $('pin-' + f.legIdx); if (pin) { pin.classList.add('done'); pin.innerHTML = '<b>&#10003;</b>'; }
-      const row = $('row-' + f.legIdx); if (row) { row.classList.remove('active'); row.classList.add('done'); $('badge-' + f.legIdx).innerHTML = '&#10003;'; $('stat-' + f.legIdx).textContent = 'Arrived'; }
-      showToast(isLandmarkNav ? `Arrived at ${leg.name}` : `Order #${leg.order_id} delivered`); pauseTicks = 20;
-    }
-    frameIdx++;
+    function startLoop() { if (animTimer) clearInterval(animTimer); animTimer = setInterval(tick, Math.max(10, Math.round(30 / speed))); }
+    startLoop();
   }
-  const roadTotalAll = roadTotal;
-  function startLoop() { if (timer) clearInterval(timer); timer = setInterval(tick, Math.max(10, Math.round(30 / speed))); }
-  startLoop();
+  lastStage = stage;
 }
+
+applyBaseMode(loadSavedBase());
+initializedBase = true;
+setTimeout(() => map.invalidateSize({ animate: false, pan: false }), 120);
+
+try {
+  window.parent.__cityNavSetState = applyState;
+  if (window.parent.__cityNavLatestState) {
+    applyState(window.parent.__cityNavLatestState);
+  }
+} catch (e) {}
+(function installDropdownHScroll() {
+  try {
+    const pWin = window.parent;
+    const pDoc = pWin.document;
+    if (!pDoc || !pDoc.body || pWin.__cityNavDropdownReady) return;
+    pWin.__cityNavDropdownReady = true;
+
+    const ctx2d = pDoc.createElement('canvas').getContext('2d');
+    ctx2d.font = "500 13.5px Inter, -apple-system, BlinkMacSystemFont, sans-serif";
+
+    function fixPopover(pop) {
+      const options = pop.querySelectorAll('[role="option"], li');
+      if (!options.length) return;
+      const scroller =
+        pop.querySelector('[data-testid="stSelectboxVirtualDropdown"]') ||
+        pop.querySelector('ul[role="listbox"]') ||
+        pop.querySelector('[data-baseweb="menu"]');
+      if (!scroller) return;
+
+      const viewW = scroller.clientWidth || 0;
+      let maxW = Math.max(viewW, parseFloat(scroller.dataset.maxOptW || '0') || 0);
+
+      options.forEach(opt => {
+        const txt = (opt.textContent || '').trim();
+        if (!txt) return;
+        const needed = Math.ceil(ctx2d.measureText(txt).width + 38);
+        if (needed > maxW) maxW = needed;
+      });
+
+      if (maxW <= viewW + 2) return;
+      scroller.dataset.maxOptW = String(maxW);
+      scroller.style.setProperty('overflow-x', 'auto', 'important');
+      scroller.style.setProperty('overflow-y', 'auto', 'important');
+      scroller.style.setProperty('-webkit-overflow-scrolling', 'touch');
+      scroller.style.setProperty('touch-action', 'pan-x pan-y', 'important');
+
+      const innerSpacer = (scroller.firstElementChild && !scroller.firstElementChild.matches('[role="option"], li'))
+        ? scroller.firstElementChild : null;
+      if (innerSpacer) {
+        innerSpacer.style.setProperty('width', maxW + 'px', 'important');
+        innerSpacer.style.setProperty('min-width', '100%', 'important');
+        innerSpacer.style.setProperty('overflow', 'visible', 'important');
+      }
+
+      options.forEach(opt => {
+        if (opt.dataset.hSized === String(maxW)) return;
+        opt.dataset.hSized = String(maxW);
+        opt.style.setProperty('white-space', 'nowrap', 'important');
+        opt.style.setProperty('overflow', 'visible', 'important');
+        opt.style.setProperty('text-overflow', 'clip', 'important');
+        opt.style.setProperty('max-width', 'none', 'important');
+        opt.style.setProperty('width', maxW + 'px', 'important');
+        opt.style.setProperty('min-width', '100%', 'important');
+        opt.querySelectorAll('div, span').forEach(ch => {
+          ch.style.setProperty('white-space', 'nowrap', 'important');
+          ch.style.setProperty('overflow', 'visible', 'important');
+          ch.style.setProperty('text-overflow', 'clip', 'important');
+          ch.style.setProperty('max-width', 'none', 'important');
+        });
+      });
+
+      if (!scroller.dataset.hScrollBound) {
+        scroller.dataset.hScrollBound = '1';
+        let stTimer = null;
+        scroller.addEventListener('scroll', () => {
+          if (stTimer) return;
+          stTimer = setTimeout(() => { stTimer = null; fixPopover(pop); }, 60);
+        }, { passive: true });
+      }
+    }
+
+    let scanTimer = null;
+    function schedulePopoverScan() {
+      if (scanTimer) return;
+      scanTimer = setTimeout(() => {
+        scanTimer = null;
+        const pops = pDoc.querySelectorAll('div[data-baseweb="popover"]');
+        if (pops.length) pops.forEach(fixPopover);
+      }, 40);
+    }
+
+    const obs = new pWin.MutationObserver((mutations) => {
+      for (let i = 0; i < mutations.length; i++) {
+        const nodes = mutations[i].addedNodes;
+        for (let j = 0; j < nodes.length; j++) {
+          const n = nodes[j];
+          if (n.nodeType !== 1) continue;
+          if (
+            (n.matches && (n.matches('div[data-baseweb="popover"]') || n.matches('[role="option"], li'))) ||
+            (n.querySelector && n.querySelector('div[data-baseweb="popover"], [data-testid="stSelectboxVirtualDropdown"]'))
+          ) {
+            schedulePopoverScan();
+            return;
+          }
+        }
+      }
+    });
+    obs.observe(pDoc.body, { childList: true, subtree: true });
+    pWin.__cityNavDropdownObs = obs;
+  } catch (e) {}
+})();
 </script>
 </body>
 </html>
 """
 
 
+@st.cache_resource
+def get_static_map_html(static_map_json):
+    return MAP_TEMPLATE.replace("__STATIC__", static_map_json)
+
+
 def render_navigation_map(
     static_map_json, stage, batch, plan, legs_payload, pending_count, dark_mode,
     nav_mode="delivery", vehicle="car"
 ):
+    components.html(get_static_map_html(static_map_json), height=600, scrolling=False)
+
     state_payload = {
         "stage": stage,
         "batch": [{"order_id": o["order_id"], "priority": o["priority"], "name": o["name"]} for o in (batch or [])],
@@ -972,8 +1145,13 @@ def render_navigation_map(
         "vehicle": vehicle,
     }
     state_json = json.dumps(state_payload, separators=(",", ":")).replace("</", "<\\/")
-    html_out = MAP_TEMPLATE.replace("__STATIC__", static_map_json).replace("__STATE__", state_json)
-    components.html(html_out, height=600, scrolling=False)
+    bridge_html = (
+        f"<script>(function(){{var s={state_json};"
+        f"try{{window.parent.__cityNavLatestState=s;"
+        f"if(typeof window.parent.__cityNavSetState==='function')window.parent.__cityNavSetState(s);}}"
+        f"catch(e){{}}}})();</script>"
+    )
+    components.html(bridge_html, height=0, scrolling=False)
 
 
 @st.dialog("New Delivery Order", width="small")
@@ -1203,7 +1381,7 @@ def landmark_controls(nodes, raw_graph, road_graph, navigable_landmarks, landmar
                         from_name = st.selectbox(
                             "From Landmark",
                             all_names,
-                            format_func=lambda nm: f"From: {nm} ({landmarks_hash.get(nm)['type']})",
+                            format_func=lambda nm: f"From: {nm}",
                             label_visibility="collapsed",
                             key="landmark_from_val",
                             on_change=_on_nav_from_change,
@@ -1228,7 +1406,7 @@ def landmark_controls(nodes, raw_graph, road_graph, navigable_landmarks, landmar
                         to_name = st.selectbox(
                             "To Landmark",
                             to_options,
-                            format_func=lambda nm: f"To: {nm} ({landmarks_hash.get(nm)['type']})",
+                            format_func=lambda nm: f"To: {nm}",
                             label_visibility="collapsed",
                             key="landmark_to_val",
                             on_change=_on_nav_to_change,
@@ -1264,7 +1442,7 @@ def landmark_controls(nodes, raw_graph, road_graph, navigable_landmarks, landmar
                             st.rerun(scope="app")
 
 
-landmarks_sig = hashlib.md5(LANDMARKS_PATH.read_bytes()).hexdigest()
+landmarks_sig = LANDMARKS_PATH.stat().st_mtime_ns
 (
     nodes, raw_graph, road_graph, get_dist,
     customer_homes, navigable_landmarks, landmarks_hash, hub_coords, hub_node, static_map_json
@@ -1366,7 +1544,8 @@ st.markdown(f"""
 
   {"div[data-testid='stElementContainer']:has(iframe) { flex: 1 1 0 !important; width: 100% !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; display: flex !important; flex-direction: column !important; }" if is_live else ""}
   {"div[data-testid='stElementContainer']:has(iframe) > iframe { flex: 1 1 auto !important; width: 100% !important; height: 100% !important; min-height: 0 !important; display: block !important; border: none !important; }" if is_live else ""}
-
+  {".block-container > div[data-testid='stVerticalBlock'] > div[data-testid='stElementContainer']:last-child { position: fixed !important; top: -9999px !important; left: -9999px !important; width: 0 !important; height: 0 !important; min-height: 0 !important; overflow: hidden !important; opacity: 0 !important; pointer-events: none !important; flex: 0 0 0 !important; margin: 0 !important; padding: 0 !important; }" if is_live else ""}
+  
   /* =========================================================
      LIVE MAP NAVBAR ONLY (SCOPED TO .st-key-live_header)
      Brand on left, controls & prominent buttons aligned right
@@ -1505,9 +1684,9 @@ st.markdown(f"""
     min-width: fit-content !important;
   }}
 
-  /* Right-aligned Navigate controls container */
+  /* Navigate controls container takes available free space so From / To names fit */
   .st-key-live_header [data-testid="stColumn"]:has(.st-key-landmark_wrap) {{
-    flex: 0 1 680px !important;
+    flex: 1 1 auto !important;
     width: auto !important;
     min-width: 0 !important;
   }}
@@ -1858,6 +2037,45 @@ st.markdown(f"""
   }}
 
   /* Dropdown popover menu */
+  /* Horizontal scroll inside closed From & To boxes (no empty trailing space) */
+  .st-key-landmark_from_val div[data-baseweb="select"] > div > div:first-child,
+  .st-key-landmark_to_val div[data-baseweb="select"] > div > div:first-child {{
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    flex-wrap: nowrap !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }}
+  .st-key-landmark_from_val div[data-baseweb="select"] > div > div:first-child::-webkit-scrollbar,
+  .st-key-landmark_to_val div[data-baseweb="select"] > div > div:first-child::-webkit-scrollbar {{
+    display: none;
+  }}
+  .st-key-landmark_from_val div[data-baseweb="select"] > div > div:first-child > div:not(:has(input)),
+  .st-key-landmark_to_val div[data-baseweb="select"] > div > div:first-child > div:not(:has(input)),
+  .st-key-landmark_from_val div[data-baseweb="select"] div[value],
+  .st-key-landmark_to_val div[data-baseweb="select"] div[value] {{
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: nowrap !important;
+    max-width: none !important;
+    flex: 0 0 auto !important;
+  }}
+  .st-key-landmark_from_val div[data-baseweb="select"] > div > div:first-child > div:has(input):not(:focus-within),
+  .st-key-landmark_to_val div[data-baseweb="select"] > div > div:first-child > div:has(input):not(:focus-within) {{
+    flex: 0 0 1px !important;
+    width: 1px !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }}
+
+  /* Slim scrollbar for dropdown popover */
+  div[data-baseweb="popover"] [data-testid="stSelectboxVirtualDropdown"],
+  div[data-baseweb="popover"] ul[role="listbox"],
+  div[data-baseweb="menu"] {{
+    scrollbar-width: thin;
+    scrollbar-color: {"#475569 #141923" if dark else "#94a3b8 #f1f5f9"};
+  }}
   div[data-baseweb="popover"] ul[role="listbox"],
   div[data-baseweb="menu"] {{
     background-color: {menu_bg} !important;
