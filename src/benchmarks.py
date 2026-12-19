@@ -103,7 +103,6 @@ def run_empirical_analysis(
     b_dbl = last_lg_ratio
     a_dbl = avg_times[-1] / (ns[-1] ** b_dbl)
     print("\n=== Power-Law Running Time Formula: T(N) = a * N^b ===")
-    print(f"[Log-Log Regression]  T(N) = {a_reg:.4e} * N^{b_reg:.3f}  ms")
     print(f"[Doubling Hypothesis] T(N) = {a_dbl:.4e} * N^{b_dbl:.3f}  ms")
     pred_64 = a_reg * (64 ** b_reg)
     print(f"Predicted T(64)            = {pred_64:.2f} ms")
